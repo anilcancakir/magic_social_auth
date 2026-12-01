@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- **A second Google sign-in on Android within the hour no longer fails as a replay.** Android's Credential Manager answered an unchanged request with the same cached ID token, and the backend accepts a token once, so signing out and back in with Google showed "Could not verify your identity". `GoogleDriver` now asks Google with a fresh nonce on every sheet, so each sign-in mints a new token; the backend still receives no nonce. (`lib/src/drivers/google_driver.dart`, `doc/basics/`)
+- **A second Google sign-in on Android no longer fails as a replay.** Android's Credential Manager answered an unchanged request with the same cached ID token while it was still valid, and the backend accepts a token once, so signing out and back in with Google showed "Could not verify your identity". `GoogleDriver` now asks Google with a fresh nonce on every sheet, so each sign-in mints a new token; the backend still receives no nonce. (`lib/src/drivers/google_driver.dart`, `doc/basics/`)
 
 ### Changed
 

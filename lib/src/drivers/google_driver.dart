@@ -91,10 +91,10 @@ class GoogleDriver extends SocialDriver {
   /// the account's ID token; a seam over the platform channel.
   ///
   /// The platform keeps the nonce of its last `init`, so `init` runs again with
-  /// this attempt's nonce: Android's Credential Manager answers an unchanged
-  /// request with the same cached ID token for as long as it is valid, and the
-  /// backend accepts a token once, so a second sign-in within the hour was
-  /// refused as a replay.
+  /// this instance's ids and this attempt's nonce: Android's Credential Manager
+  /// answers an unchanged request with the same cached ID token while it is
+  /// still valid, and the backend accepts a token once, so a second sign-in
+  /// was refused as a replay.
   @visibleForTesting
   Future<String?> nativeSignIn(String nonce) async {
     await GoogleSignInPlatform.instance.init(

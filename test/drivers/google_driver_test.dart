@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_social_auth/src/drivers/google_driver.dart';
 import 'package:magic_social_auth/src/exceptions/social_auth_exception.dart';
@@ -156,6 +156,43 @@ void main() {
     });
   });
 
+  group('native sheet', () {
+    late _RecordingPlatform platform;
+
+    setUp(() {
+      platform = _RecordingPlatform();
+      GoogleSignInPlatform.instance = platform;
+    });
+
+    test(
+      'each sheet re-runs the platform init with a fresh nonce first',
+      () async {
+        final GoogleDriver driver = GoogleDriver(const {
+          'server_client_id': 'web-client',
+        }, platform: SocialPlatform.android);
+
+        await driver.signIn();
+        await driver.signIn();
+
+        final List<int> sheets = [
+          for (final (int i, String call) in platform.calls.indexed)
+            if (call == 'authenticate') i,
+        ];
+        expect(sheets, hasLength(2));
+        final List<InitParameters> sheetInits = [
+          for (final int i in sheets) platform.inits[platform.calls[i - 1]]!,
+        ];
+        for (final InitParameters params in sheetInits) {
+          expect(params.nonce, hasLength(43));
+          expect(params.serverClientId, 'web-client');
+          expect(params.clientId, isNull);
+        }
+        expect(sheetInits.first.nonce, isNot(sheetInits.last.nonce));
+        expect(sent(), hasLength(2));
+      },
+    );
+  });
+
   group('initialize', () {
     test('two drivers share one initialize call', () async {
       await _FakeGoogleDriver().signIn();
@@ -277,6 +314,62 @@ void main() {
       expect(driver.sdkSignOuts, 0);
     });
   });
+}
+
+/// The platform side of `google_sign_in`, recording each call in order.
+///
+/// Every `init` is logged as `init#<n>` and its parameters kept under that
+/// name, so a test can read which init ran right before a sheet.
+class _RecordingPlatform extends GoogleSignInPlatform {
+  final List<String> calls = [];
+
+  final Map<String, InitParameters> inits = {};
+
+  @override
+  Future<void> init(InitParameters params) async {
+    final String name = 'init#${inits.length}';
+    inits[name] = params;
+    calls.add(name);
+  }
+
+  @override
+  Future<AuthenticationResults?> attemptLightweightAuthentication(
+    AttemptLightweightAuthenticationParameters params,
+  ) async => null;
+
+  @override
+  bool supportsAuthenticate() => true;
+
+  @override
+  Future<AuthenticationResults> authenticate(
+    AuthenticateParameters params,
+  ) async {
+    calls.add('authenticate');
+
+    return const AuthenticationResults(
+      user: GoogleSignInUserData(email: 'a@example.com', id: '1'),
+      authenticationTokens: AuthenticationTokenData(idToken: 'google-id-token'),
+    );
+  }
+
+  @override
+  bool authorizationRequiresUserInteraction() => false;
+
+  @override
+  Future<ClientAuthorizationTokenData?> clientAuthorizationTokensForScopes(
+    ClientAuthorizationTokensForScopesParameters params,
+  ) async => null;
+
+  @override
+  Future<ServerAuthorizationTokenData?> serverAuthorizationTokensForScopes(
+    ServerAuthorizationTokensForScopesParameters params,
+  ) async => null;
+
+  @override
+  Future<void> signOut(SignOutParams params) async {}
+
+  @override
+  Future<void> disconnect(DisconnectParams params) async {}
 }
 
 /// A [GoogleDriver] with the platform channel stood in for; the memoized
