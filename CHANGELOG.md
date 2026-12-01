@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`SocialPlatform.tvos`.** `SocialPlatformExtension.current` answers it on Apple TV, where the Dart VM reads iOS and the Google and Apple sign-in SDKs have no tvOS half. A sign-in, confirm or connect flow started there throws `UnsupportedPlatformException` before any SDK or backend call (a connect refuses before it requests its link ticket, and so does a connect on macOS, Windows or Linux, which used to mint a ticket first), and no driver lists `tvos`, so `SocialAuthButtons` draws none. `SocialAuthManager` builds the redirect driver for every built-in provider there, never `GoogleDriver`, so Google never reaches its SDK; a driver registered with `extend()` is used as registered, so its author handles tvOS. The answer comes from `MagicPlatform.isTvOS`; every other platform answers as before. `SocialPlatform` is a public enum, so a consumer's exhaustive `switch` over it needs a `tvos` arm. (`lib/src/models/social_platform.dart`, `lib/src/models/social_platform_io.dart`, `lib/src/flow/social_flow.dart`, `lib/src/social_auth_manager.dart`)
+
 ### Changed
 
+- **The `magic` floor rises to `^1.3.0`.** 1.3.0 is the first release with `MagicPlatform` (`isTvOS`), which the tvOS detection reads. (`pubspec.yaml`, `example/pubspec.yaml`, `README.md`, `llms.txt`, `doc/getting-started/installation.md`, `skills/magic-social-auth/SKILL.md`, `CLAUDE.md`)
 - **The browser flow accepts `flutter_web_auth_2` 6.** The constraint is now `>=5.1.0 <7.0.0`. Version 6 drops Android Gradle Plugin 8 and needs `minSdk` 24; an app still on AGP 8 pins `flutter_web_auth_2: ^5.1.0` itself. No API this package calls changed. (`pubspec.yaml`, `doc/getting-started/installation.md`)
 
 ## [1.0.3] - 2026-12-01

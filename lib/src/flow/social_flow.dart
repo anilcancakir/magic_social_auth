@@ -69,6 +69,9 @@ class SocialFlow {
   /// sends none. The link ticket's request is an `await`, so on the web the
   /// popup this opens afterwards is blocked; there, call [linkTicket] first and
   /// [authorize] with the same [Pkce] and the ticket from the user's next tap.
+  ///
+  /// Throws [UnsupportedPlatformException] off iOS, Android and web before the
+  /// ticket is requested.
   Future<SocialAuthResult> connect(
     String provider,
     Map<String, String>? proof,
@@ -225,11 +228,16 @@ class SocialFlow {
 
   /// Asks for a single-use link ticket bound to the caller, [provider] and
   /// [challenge]. [proof] is as in [connect].
+  ///
+  /// Throws [UnsupportedPlatformException] off iOS, Android and web, before
+  /// any request: a ticket no browser flow can spend is an orphan.
   Future<String> linkTicket(
     String provider,
     String challenge,
     Map<String, String>? proof,
   ) async {
+    if (!_browserPlatforms.contains(platform)) throw _unsupportedPlatform();
+
     final Map<String, dynamic> json = await _post(
       '/user/social-accounts/link-ticket',
       {'provider': provider, 'challenge': challenge, ...?proof},
@@ -314,10 +322,21 @@ class SocialFlow {
       case SocialPlatform.macos:
       case SocialPlatform.windows:
       case SocialPlatform.linux:
-        throw UnsupportedPlatformException(
-          'Social sign-in runs on iOS, Android and web, not ${platform.name}.',
-        );
+      case SocialPlatform.tvos:
+        throw _unsupportedPlatform();
     }
+  }
+
+  static const Set<SocialPlatform> _browserPlatforms = {
+    SocialPlatform.ios,
+    SocialPlatform.android,
+    SocialPlatform.web,
+  };
+
+  UnsupportedPlatformException _unsupportedPlatform() {
+    return UnsupportedPlatformException(
+      'Social sign-in runs on iOS, Android and web, not ${platform.name}.',
+    );
   }
 
   Uri _callback(String platformKey) {

@@ -2,7 +2,7 @@
 
 > Social sign-in for Magic apps against a `magic-starter-laravel` backend: `SocialAuth.driver(name).signIn()` runs a native sheet (Google on iOS and Android, Apple on iOS) or a backend-hosted browser flow with PKCE (everything else) and answers a `SocialAuthResult`. The app owns the session; `social:install` writes the native edits and `social:doctor` checks them.
 
-**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.0.0 and a `magic-starter-laravel` backend with the `social-login` feature on · Runtime deps: `magic`, `google_sign_in`, `sign_in_with_apple`, `flutter_web_auth_2`, `crypto`; dowel runs the CLI. Platforms: iOS, Android, web.
+**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.3.0 and a `magic-starter-laravel` backend with the `social-login` feature on · Runtime deps: `magic`, `google_sign_in`, `sign_in_with_apple`, `flutter_web_auth_2`, `crypto`; dowel runs the CLI. Platforms: iOS, Android, web.
 
 **Setup**:
 
@@ -61,7 +61,7 @@ Future<void> signInWith(String provider) async {
 
 - Google: native SDK on iOS and Android, browser flow on web. Apple: native sheet on iOS, browser flow on Android and web. GitHub and Microsoft: browser flow everywhere.
 - iOS returns through a custom scheme (an https callback needs iOS 17.4). Android returns through an https App Link on a dedicated host that no other App Link filter in the app claims. The web uses a popup and `web/auth.html`, and `auth.html` should be served without a `Cross-Origin-Opener-Policy` header: a same-origin one can sever `window.opener`, and the page then falls back to `localStorage`.
-- macOS, Windows and Linux are not supported: `SocialAuth.supports(name)` answers `false`, `SocialAuthButtons` renders nothing for the provider, and a browser-flow driver called anyway throws `UnsupportedPlatformException`.
+- tvOS (`SocialPlatform.tvos`, via `MagicPlatform.isTvOS`), macOS, Windows and Linux are not supported: `SocialAuth.supports(name)` answers `false`, `SocialAuthButtons` renders nothing for the provider, and a browser-flow driver called anyway throws `UnsupportedPlatformException`.
 
 ## Rules for agents
 
