@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
 ### Added
 
-- **`SocialPlatform.tvos`.** `SocialPlatformExtension.current` answers it on Apple TV, where the Dart VM reads iOS and the Google and Apple sign-in SDKs have no tvOS half. A sign-in, confirm or connect flow started there throws `UnsupportedPlatformException` before any SDK or backend call (a connect refuses before it requests its link ticket, and so does a connect on macOS, Windows or Linux, which used to mint a ticket first), and no driver lists `tvos`, so `SocialAuthButtons` draws none. `SocialAuthManager` builds the redirect driver for every built-in provider there, never `GoogleDriver`, so Google never reaches its SDK; a driver registered with `extend()` is used as registered, so its author handles tvOS. The answer comes from `MagicPlatform.isTvOS`; every other platform answers as before. `SocialPlatform` is a public enum, so a consumer's exhaustive `switch` over it needs a `tvos` arm. (`lib/src/models/social_platform.dart`, `lib/src/models/social_platform_io.dart`, `lib/src/flow/social_flow.dart`, `lib/src/social_auth_manager.dart`)
+- **BREAKING: `SocialPlatform` gains `tvos`.** A consumer's exhaustive `switch` over `SocialPlatform` stops compiling until it adds a `tvos` arm, hence the major version. `SocialPlatformExtension.current` answers it on Apple TV, where the Dart VM reads iOS and the Google and Apple sign-in SDKs have no tvOS half. A sign-in, confirm or connect flow started there throws `UnsupportedPlatformException` before any SDK or backend call (a connect refuses before it requests its link ticket, and so does a connect on macOS, Windows or Linux, which used to mint a ticket first), and no driver lists `tvos`, so `SocialAuthButtons` draws none. `SocialAuthManager` builds the redirect driver for every built-in provider there, never `GoogleDriver`, so Google never reaches its SDK; a driver registered with `extend()` is used as registered, so its author handles tvOS. The answer comes from `MagicPlatform.isTvOS`; every other platform answers as before. (`lib/src/models/social_platform.dart`, `lib/src/models/social_platform_io.dart`, `lib/src/flow/social_flow.dart`, `lib/src/social_auth_manager.dart`)
 
 ### Changed
 
