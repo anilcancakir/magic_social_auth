@@ -26,11 +26,14 @@ Social sign-in for Flutter apps built on the Magic Framework, against the `magic
 | `dowel` | `^1.0.0` |
 | `google_sign_in` | `^7.2.0` |
 | `sign_in_with_apple` | `^8.2.0` |
-| `flutter_web_auth_2` | `^5.1.0` |
+| `flutter_web_auth_2` | `>=5.1.0 <7.0.0` |
 | `crypto` | `^3.0.8` |
 | Backend | `magic-starter-laravel` with the `social-login` feature on |
 
 The Dart and Flutter floors are inherited from `magic`.
+
+> [!NOTE]
+> `flutter_web_auth_2` 6 drops Android Gradle Plugin 8 and builds with AGP 9, Gradle 9 and `minSdk` 24. An app still on AGP 8 pins `flutter_web_auth_2: ^5.1.0` in its own `pubspec.yaml`.
 
 The backend side (routes, provider keys, the error codes) is documented in magic-starter-laravel's `doc/basics/social-login.md` and `doc/basics/account-deletion.md`; this package is its client and the two must agree on every value listed under [Backend Environment](#backend-environment).
 

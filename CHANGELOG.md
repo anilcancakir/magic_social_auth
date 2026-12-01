@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The browser flow accepts `flutter_web_auth_2` 6.** The constraint is now `>=5.1.0 <7.0.0`. Version 6 drops Android Gradle Plugin 8 and needs `minSdk` 24; an app still on AGP 8 pins `flutter_web_auth_2: ^5.1.0` itself. No API this package calls changed. (`pubspec.yaml`, `doc/getting-started/installation.md`)
+
 ## [1.0.3] - 2026-12-01
 
 ### Fixed
