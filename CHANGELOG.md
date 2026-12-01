@@ -8,6 +8,16 @@
 
 ### Changed
 
+- **The browser flow accepts `flutter_web_auth_2` 6.** The constraint is now `>=5.1.0 <7.0.0`. Version 6 drops Android Gradle Plugin 8 and needs `minSdk` 24; an app still on AGP 8 pins `flutter_web_auth_2: ^5.1.0` itself. No API this package calls changed. (`pubspec.yaml`, `doc/getting-started/installation.md`)
+
+## [1.0.3] - 2026-12-01
+
+### Fixed
+
+- **A second Google sign-in on Android no longer fails as a replay.** Android's Credential Manager answered an unchanged request with the same cached ID token while it was still valid, and the backend accepts a token once, so signing out and back in with Google showed "Could not verify your identity". `GoogleDriver` now asks Google with a fresh nonce on every sheet, so each sign-in mints a new token; the backend still receives no nonce. (`lib/src/drivers/google_driver.dart`, `doc/basics/`)
+
+### Changed
+
 - **The README shows the plugin's own logo instead of the Magic logo.** `.github/logo.png`, a 512 pixel PNG of the mark the docs site serves, replaces `.github/magic-logo.svg`. (`README.md`, `.github/`)
 
 ## [1.0.2] - 2026-11-15
