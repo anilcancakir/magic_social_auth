@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:magic/magic.dart' show Log;
 
 import '../contracts/social_driver.dart';
 import '../exceptions/social_auth_exception.dart';
+import '../flow/nonce.dart';
 import '../flow/social_flow.dart';
 import '../models/social_auth_result.dart';
 import '../models/social_platform.dart';
@@ -11,7 +13,9 @@ import '../models/social_platform.dart';
 /// Google through the native SDK on iOS and Android.
 ///
 /// The SDK's ID token is posted to `auth/social/google/token`, which verifies
-/// it; no nonce goes with it (the backend prohibits one for Google). The web
+/// it and accepts it once. Each sheet asks Google with a fresh nonce, so every
+/// sign-in mints a new token; the nonce itself is never posted (the backend
+/// prohibits one for Google). The web
 /// signs in with Google through `RedirectDriver`, so this driver never touches
 /// the SDK there.
 ///
@@ -83,10 +87,23 @@ class GoogleDriver extends SocialDriver {
     );
   }
 
-  /// Opens the native account sheet and answers the account's ID token; a
-  /// seam over the platform channel.
+  /// Opens the native account sheet with [nonce] in the request and answers
+  /// the account's ID token; a seam over the platform channel.
+  ///
+  /// The platform keeps the nonce of its last `init`, so `init` runs again with
+  /// this attempt's nonce: Android's Credential Manager answers an unchanged
+  /// request with the same cached ID token for as long as it is valid, and the
+  /// backend accepts a token once, so a second sign-in within the hour was
+  /// refused as a replay.
   @visibleForTesting
-  Future<String?> nativeSignIn() async {
+  Future<String?> nativeSignIn(String nonce) async {
+    await GoogleSignInPlatform.instance.init(
+      InitParameters(
+        clientId: clientId,
+        serverClientId: serverClientId,
+        nonce: nonce,
+      ),
+    );
     final GoogleSignInAccount account = await GoogleSignIn.instance
         .authenticate();
 
@@ -118,7 +135,7 @@ class GoogleDriver extends SocialDriver {
     final String? idToken;
     try {
       await _ensureInitialized();
-      idToken = await nativeSignIn();
+      idToken = await nativeSignIn(Nonce.generate().raw);
     } on GoogleSignInException catch (error) {
       // Android also reports a misconfigured client (SHA-1, package name,
       // server_client_id) as canceled, so the cancel copy invites a retry.

@@ -55,6 +55,23 @@ void main() {
       expect(result.token, '1|abc');
     });
 
+    test('each sign-in asks Google with a fresh nonce', () async {
+      // Android's Credential Manager answers an unchanged request with the
+      // same cached ID token, and the backend accepts a token once, so a
+      // repeated request would be refused as a replay.
+      final _FakeGoogleDriver driver = _FakeGoogleDriver();
+
+      await driver.signIn();
+      await driver.signIn();
+
+      expect(driver.nonces, hasLength(2));
+      expect(driver.nonces.first, hasLength(43));
+      expect(driver.nonces.first, isNot(driver.nonces.last));
+      for (final MagicRequest request in sent()) {
+        expect((request.data as Map).containsKey('nonce'), isFalse);
+      }
+    });
+
     test('a canceled sheet becomes SocialAuthCancelledException', () async {
       final _FakeGoogleDriver driver = _FakeGoogleDriver(
         throwing: const GoogleSignInException(
@@ -282,12 +299,16 @@ class _FakeGoogleDriver extends GoogleDriver {
 
   int sdkSignOuts = 0;
 
+  /// The nonce of every sheet this driver opened, in order.
+  final List<String> nonces = [];
+
   @override
   Future<void> initializeSdk() async => initializations.add(this);
 
   @override
-  Future<String?> nativeSignIn() async {
+  Future<String?> nativeSignIn(String nonce) async {
     sheets++;
+    nonces.add(nonce);
     if (throwing != null) throw throwing!;
 
     return idToken;

@@ -23,7 +23,7 @@ Google (iOS, Android) and Apple (iOS) already hold an ID token after their nativ
 
 - A provider access token is never sent: the backend accepts an ID token checked against its configured audiences.
 - Apple: the sheet gets the lowercase sha256 hex of a fresh nonce; the backend gets the raw nonce and the authorisation code. One nonce per sheet.
-- Google: no nonce at all.
+- Google: the sheet asks with a fresh nonce so every sign-in mints a new token; the backend gets no nonce.
 - The token is single use; a replayed one is refused.
 
 <a name="browser-flow"></a>

@@ -71,10 +71,11 @@ The manager picks the driver that runs on the current platform. `SocialAuth.driv
 
 ### GoogleDriver
 
-The native Google SDK (`google_sign_in`) on iOS and Android. The SDK's ID token is posted to `auth/social/google/token`, which verifies it. No nonce goes with it: the backend prohibits one for Google.
+The native Google SDK (`google_sign_in`) on iOS and Android. The SDK's ID token is posted to `auth/social/google/token`, which verifies it and accepts it once. No nonce goes with it: the backend prohibits one for Google.
 
 - Config: `ios_client_id` (iOS only) and `server_client_id` (the ID token's audience). See [Configuration](../getting-started/configuration.md#providers).
 - The SDK accepts one `initialize` per process, so every instance shares the first one.
+- Each sheet asks Google with a fresh nonce. Android's Credential Manager answers an unchanged request with the same cached ID token for up to an hour, which the backend would refuse as a replay.
 - `signOut()` signs the SDK out so the next sign-in offers the account picker again.
 - A cancelled sheet throws `SocialAuthCancelledException`. Android also reports a misconfigured client (SHA-1, package name, `server_client_id`) as cancelled.
 
