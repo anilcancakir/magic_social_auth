@@ -184,7 +184,7 @@ Client secrets and Apple's key live in the backend's environment, never in the F
 - Google signs in through the native SDK; Apple, GitHub and Microsoft use the browser flow.
 - The callback is an https App Link on a **dedicated host** (`auth.example.com`), not the app's main domain. The app's other App Link filters must not claim that host: when one does, Android may open that activity instead of the callback activity, and `social:doctor` flags the overlap.
 - The host must serve a Digital Asset Links file (`/.well-known/assetlinks.json`) for the app, since the filter is `autoVerify`.
-- An Auth Tab whose App Link verification failed closes at once and reports a plain cancel (flutter_web_auth_2 issue 215), so a cancel is not always the user's. The cancel copy invites a retry.
+- On `flutter_web_auth_2` 5, an Auth Tab whose App Link verification failed closes at once and reports a plain cancel (flutter_web_auth_2 issue 215), so a cancel is not always the user's. The cancel copy invites a retry. Version 6 retries such a flow once in a regular Custom Tab instead.
 - A misconfigured Google client (SHA-1, package name, `server_client_id`) is also reported as a cancel by the SDK.
 - The package never sets `preferEphemeral` on Android.
 
