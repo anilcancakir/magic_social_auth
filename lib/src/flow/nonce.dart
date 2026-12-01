@@ -8,8 +8,9 @@ import 'package:flutter/foundation.dart';
 ///
 /// Apple gets [hashed] and writes it into the ID token's `nonce` claim; the
 /// backend gets [raw] and checks `hash('sha256', raw)` against that claim, so a
-/// token replayed from another sign-in fails. Sending [raw] to Apple, or any
-/// nonce for Google (the backend prohibits one), breaks the sign-in.
+/// token replayed from another sign-in fails. Sending [raw] to Apple, or
+/// posting any nonce to the backend for Google (it prohibits one), breaks the
+/// sign-in. Google gets a [raw] value of its own only to mint a fresh token.
 @immutable
 class Nonce {
   /// A nonce around a known [raw] value.

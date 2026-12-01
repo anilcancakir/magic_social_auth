@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A second Google sign-in on Android no longer fails as a replay.** Android's Credential Manager answered an unchanged request with the same cached ID token while it was still valid, and the backend accepts a token once, so signing out and back in with Google showed "Could not verify your identity". `GoogleDriver` now asks Google with a fresh nonce on every sheet, so each sign-in mints a new token; the backend still receives no nonce. (`lib/src/drivers/google_driver.dart`, `doc/basics/`)
+
 ### Changed
 
 - **The README shows the plugin's own logo instead of the Magic logo.** `.github/logo.png`, a 512 pixel PNG of the mark the docs site serves, replaces `.github/magic-logo.svg`. (`README.md`, `.github/`)
