@@ -32,7 +32,7 @@
 | Import | `package:magic_social_auth/magic_social_auth.dart` |
 | Entry points | `SocialAuth` (facade), `SocialAuthManager`, `SocialDriver` with `GoogleDriver`, `AppleDriver` and `RedirectDriver`, `SocialAuthResult`, `SocialAuthButtons`, `SocialAuthServiceProvider`; `social:install` and `social:doctor` (CLI) |
 | Platforms | iOS, Android and web. tvOS, macOS, Windows and Linux are not supported. |
-| Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.0.0, and a `magic-starter-laravel` backend with the `social-login` feature on |
+| Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.3.0, and a `magic-starter-laravel` backend with the `social-login` feature on |
 | Dependencies | `magic`, `google_sign_in`, `sign_in_with_apple`, `flutter_web_auth_2`, `crypto`; dowel runs the CLI |
 | License | MIT |
 

@@ -2,7 +2,7 @@
 
 > Social sign-in for Magic apps against a `magic-starter-laravel` backend: `SocialAuth.driver(name).signIn()` runs a native sheet (Google on iOS and Android, Apple on iOS) or a backend-hosted browser flow with PKCE (everything else) and answers a `SocialAuthResult`. The app owns the session; `social:install` writes the native edits and `social:doctor` checks them.
 
-**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.0.0 and a `magic-starter-laravel` backend with the `social-login` feature on · Runtime deps: `magic`, `google_sign_in`, `sign_in_with_apple`, `flutter_web_auth_2`, `crypto`; dowel runs the CLI. Platforms: iOS, Android, web.
+**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.3.0 and a `magic-starter-laravel` backend with the `social-login` feature on · Runtime deps: `magic`, `google_sign_in`, `sign_in_with_apple`, `flutter_web_auth_2`, `crypto`; dowel runs the CLI. Platforms: iOS, Android, web.
 
 **Setup**:
 

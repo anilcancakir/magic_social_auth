@@ -388,6 +388,20 @@ void main() {
       expect(flow.calls, isEmpty);
     });
 
+    test('tvOS refuses before a link ticket is requested', () async {
+      MagicPlatform.debugTvOSOverride = true;
+      addTearDown(() => MagicPlatform.debugTvOSOverride = null);
+      final _ScriptedFlow flow = _ScriptedFlow(null);
+
+      await expectLater(
+        flow.connect('github', {'password': 'CurrentSecret123'}),
+        throwsA(isA<UnsupportedPlatformException>()),
+      );
+      expect(flow.platform, SocialPlatform.tvos);
+      expect(flow.calls, isEmpty);
+      expect(sent(), isEmpty);
+    });
+
     test('a refused ticket opens no browser', () async {
       answers['/user/social-accounts/link-ticket'] = Http.response({
         'message': 'Please confirm your identity to continue.',

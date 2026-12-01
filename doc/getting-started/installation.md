@@ -22,7 +22,7 @@ Social sign-in for Flutter apps built on the Magic Framework, against the `magic
 |:-----------|:--------|
 | Dart SDK | `^3.13.0` |
 | Flutter | `>=3.47.0` |
-| `magic` | `^1.0.0` |
+| `magic` | `^1.3.0` |
 | `dowel` | `^1.0.0` |
 | `google_sign_in` | `^7.2.0` |
 | `sign_in_with_apple` | `^8.2.0` |
