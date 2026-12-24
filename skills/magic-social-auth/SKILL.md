@@ -25,7 +25,7 @@ dart run magic:dowel social:install \
 dart run magic:dowel social:doctor
 ```
 
-Requires Dart >=3.13, Flutter >=3.47, `magic` ^1.3.0 and a backend with the `social-login` feature on. `social:install` registers `SocialAuthServiceProvider` in `lib/config/app.dart`, writes `lib/config/social_auth.dart` and its `configFactories` entry, edits `Info.plist`, the entitlements, `AndroidManifest.xml` and `web/auth.html` for the providers you enable, and publishes the starter bridge when `magic_starter` is a dependency. Every flag is optional; `--dry-run` previews and `--force` overwrites a file that changed since the last install. Import only the barrel: `package:magic_social_auth/magic_social_auth.dart`.
+Requires Dart >=3.13, Flutter >=3.47, `magic` ^1.17.0 and a backend with the `social-login` feature on. `social:install` registers `SocialAuthServiceProvider` in `lib/config/app.dart`, writes `lib/config/social_auth.dart` and its `configFactories` entry, edits `Info.plist`, the entitlements, `AndroidManifest.xml` and `web/auth.html` for the providers you enable, and publishes the starter bridge when `magic_starter` is a dependency. Every flag is optional; `--dry-run` previews and `--force` overwrites a file that changed since the last install. Import only the barrel: `package:magic_social_auth/magic_social_auth.dart`.
 
 ## Sign-in rules
 
@@ -38,6 +38,7 @@ Requires Dart >=3.13, Flutter >=3.47, `magic` ^1.3.0 and a backend with the `soc
 7. A `SocialAuthCancelledException` is not always the user's: Android reports a failed App Link verification and a misconfigured Google client (SHA-1, package name, `server_client_id`) as a cancel. Offer a retry, and stay quiet only when `superseded` is `true`, because the newer flow reports the outcome.
 8. Apple's name arrives on the first authorisation only, in `AppleSignInResult.givenName` and `familyName`. Pass it to a profile update at once or it is lost.
 9. A second browser flow on mobile while one is open throws `SocialAuthCancelledException(superseded: true)`. Disable the other buttons while one runs (`SocialAuthButtons.loadingProvider`).
+10. A sign-in is sent through `Http.withoutSession`: no bearer goes with it, and a refused attempt leaves an open session, such as a guest's, signed in. A custom network driver that does not implement `LeavesSessionOut` sends it with the open session's token.
 
 ## Connect and confirm rules
 

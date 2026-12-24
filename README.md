@@ -32,7 +32,7 @@
 | Import | `package:magic_social_auth/magic_social_auth.dart` |
 | Entry points | `SocialAuth` (facade), `SocialAuthManager`, `SocialDriver` with `GoogleDriver`, `AppleDriver` and `RedirectDriver`, `SocialAuthResult`, `SocialAuthButtons`, `SocialAuthServiceProvider`; `social:install` and `social:doctor` (CLI) |
 | Platforms | iOS, Android and web. tvOS, macOS, Windows and Linux are not supported. |
-| Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.3.0, and a `magic-starter-laravel` backend with the `social-login` feature on |
+| Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.17.0, and a `magic-starter-laravel` backend with the `social-login` feature on |
 | Dependencies | `magic`, `google_sign_in`, `sign_in_with_apple`, `flutter_web_auth_2`, `crypto`; dowel runs the CLI |
 | License | MIT |
 
@@ -120,6 +120,8 @@ Failure modes:
 | Microsoft | browser flow | browser flow | browser flow |
 
 The native flows post the SDK's ID token to `auth/social/{provider}/token`. The browser flow is hosted by the backend: the app mints a PKCE pair, opens `<network.drivers.api.base_url>/auth/social/{provider}/redirect`, receives a one-time code on the callback and trades it with the verifier at `auth/social/exchange`. iOS returns through a custom scheme (an https callback needs iOS 17.4), Android through an https App Link on a dedicated host, the web through a popup and `web/auth.html`.
+
+A sign-in is sent without the session that is already open (`Http.withoutSession`), so a refused attempt leaves a signed-in guest signed in. A connect and a confirm send the bearer.
 
 `social:install` writes the config:
 

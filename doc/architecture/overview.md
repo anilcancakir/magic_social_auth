@@ -49,7 +49,8 @@ SocialFlow ── Pkce · Nonce · WebFlowSlot
   ├─ linkTicket(): POST user/social-accounts/link-ticket
   └─ token(): POST auth/social/{provider}/token
           │
-magic Http facade ── auth interceptor attaches the bearer
+magic Http facade ── auth interceptor attaches the bearer to a connect
+                     or a confirm; a sign-in leaves the session out
 ```
 
 Which driver runs is decided in `SocialAuthManager`: Google is native off the web and off tvOS, Apple is native on iOS, everything else is a `RedirectDriver`. On tvOS (`SocialPlatform.tvos`, detected through `MagicPlatform.isTvOS` because flutter-tvos reports iOS) every built-in provider is a `RedirectDriver`, which the flow refuses. A driver registered with `extend()` is used as registered, so its author handles tvOS. A driver whose `supportedPlatforms` lacks the current platform answers `false` from `SocialAuth.supports(name)`.
