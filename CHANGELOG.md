@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-24
+
 ### Changed
 
 - **The `magic` floor rises to `^1.17.0`.** 1.17.0 is the first release with `Http.withoutSession`, which a sign-in is sent through. (`pubspec.yaml`, `example/pubspec.yaml`, `README.md`, `llms.txt`, `doc/getting-started/installation.md`, `skills/magic-social-auth/SKILL.md`, `CLAUDE.md`) [#45](https://github.com/anilcancakir/magic_social_auth/pull/45)
