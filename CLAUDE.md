@@ -4,7 +4,7 @@
 
 Social sign-in for the Magic Framework, the client of `magic-starter-laravel`'s social login: native Google and Apple sheets, a backend-hosted browser flow with PKCE for the rest, a Socialite-style `SocialAuth` facade with extensible drivers, and the `social:install` and `social:doctor` commands. A driver answers a `SocialAuthResult`; the package never logs the app in.
 
-**Version:** 2.0.0 · **Dart:** ^3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.3.0, `dowel` ^1.0.0
+**Version:** 2.0.0 · **Dart:** ^3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.17.0, `dowel` ^1.0.0
 
 ## Commands
 
@@ -39,7 +39,7 @@ skills/magic-social-auth/        # Agent skill, installed with `npx skills add a
 tool/check-docs.py               # Offline docs gate, run by docs-link-check.yml
 ```
 
-**Browser flow:** `SocialFlow` mints a `Pkce` pair, claims the `WebFlowSlot`, opens `<network.drivers.api.base_url>/auth/social/{provider}/redirect` with `flutter_web_auth_2`, takes the one-time code from `social_auth.callback.<platform>` and posts `{code, code_verifier}` to `auth/social/exchange`. **Native flow:** the driver posts the SDK's ID token to `auth/social/{provider}/token`. Both end in a `SocialAuthResult`; the caller runs `Auth.login`, the 2FA challenge and `deletionCancelled`.
+**Browser flow:** `SocialFlow` mints a `Pkce` pair, claims the `WebFlowSlot`, opens `<network.drivers.api.base_url>/auth/social/{provider}/redirect` with `flutter_web_auth_2`, takes the one-time code from `social_auth.callback.<platform>` and posts `{code, code_verifier}` to `auth/social/exchange`. **Native flow:** the driver posts the SDK's ID token to `auth/social/{provider}/token`. Both end in a `SocialAuthResult`; the caller runs `Auth.login`, the 2FA challenge and `deletionCancelled`. A sign-in's token post and exchange go through `Http.withoutSession`; a connect, a confirm and the link ticket carry the bearer.
 
 **Backend contract:** `magic-starter-laravel`'s `doc/basics/social-login.md` and `account-deletion.md`. `social_auth.callback.ios` and `.android` must equal the backend's `MAGIC_STARTER_SOCIAL_IOS_REDIRECT` and `MAGIC_STARTER_SOCIAL_ANDROID_REDIRECT`. Change one side, keep the other in sync.
 

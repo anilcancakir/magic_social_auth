@@ -26,14 +26,17 @@ enum SocialIntent {
 ///
 /// Two ways in. The browser flow (any provider): [redirectUrl] starts it at
 /// the backend, [browse] waits for the callback carrying a one-time code, and
-/// [exchange] trades that code plus the PKCE verifier for the outcome.
-/// [signIn], [connect] and [confirm] compose it. The native token endpoint
-/// (Google and Apple SDKs): [token] posts the provider's ID token.
+/// that code plus the PKCE verifier is traded for the outcome. [signIn],
+/// [connect] and [confirm] do all of it. The native token endpoint (Google and
+/// Apple SDKs): [token] posts the provider's ID token.
 ///
 /// Every flow mints a new [Pkce] pair and a new link ticket; nothing is cached
 /// or persisted, so a retry is always a fresh flow. Requests go through magic's
 /// `Http` facade, so the auth interceptor attaches the bearer a connect or a
-/// confirm needs.
+/// confirm needs. A sign-in's token post and code exchange go through
+/// `Http.withoutSession`, so a refused attempt never ends a session that is
+/// already open, such as a guest's; a driver that does not implement
+/// `LeavesSessionOut` gets a plain `Http.post`.
 ///
 /// The browser callback is read from `social_auth.callback.ios` (a custom
 /// scheme URL, `myapp://auth/social`) and `social_auth.callback.android` (an
@@ -145,7 +148,11 @@ class SocialFlow {
         throw const SocialAuthCancelledException(superseded: true);
       }
 
-      return await exchange(_codeFrom(callback), pkce.verifier);
+      final String code = _codeFrom(callback);
+
+      return ticket == null && !confirm
+          ? await _exchange(code, pkce.verifier, signingIn: true)
+          : await exchange(code, pkce.verifier);
     } finally {
       _slot.release(flow);
     }
@@ -217,13 +224,12 @@ class SocialFlow {
   }
 
   /// Trades a callback [code] and the flow's [verifier] for its outcome.
-  Future<SocialAuthResult> exchange(String code, String verifier) async {
-    return SocialAuthResult.fromJson(
-      await _post('/auth/social/exchange', {
-        'code': code,
-        'code_verifier': verifier,
-      }),
-    );
+  ///
+  /// The request carries the open session, since a code does not say whether
+  /// its flow was a sign-in. [connect] and [confirm] go through here; [signIn]
+  /// does not, and leaves the session out of its exchange.
+  Future<SocialAuthResult> exchange(String code, String verifier) {
+    return _exchange(code, verifier, signingIn: false);
   }
 
   /// Asks for a single-use link ticket bound to the caller, [provider] and
@@ -277,7 +283,7 @@ class SocialFlow {
         'authorization_code': ?authorizationCode,
         'intent': intent.value,
         ...?proof,
-      }),
+      }, signingIn: intent == SocialIntent.signIn),
     );
   }
 
@@ -379,11 +385,31 @@ class SocialFlow {
       error.code == 'error' &&
       error.message == 'Timeout waiting for callback value';
 
+  Future<SocialAuthResult> _exchange(
+    String code,
+    String verifier, {
+    required bool signingIn,
+  }) async {
+    return SocialAuthResult.fromJson(
+      await _post('/auth/social/exchange', {
+        'code': code,
+        'code_verifier': verifier,
+      }, signingIn: signingIn),
+    );
+  }
+
   Future<Map<String, dynamic>> _post(
     String path,
-    Map<String, dynamic> body,
-  ) async {
-    final MagicResponse response = await Http.post(path, data: body);
+    Map<String, dynamic> body, {
+    bool signingIn = false,
+  }) async {
+    // `Http.withoutSession` throws on a driver that cannot keep the mark, so
+    // ask the driver first.
+    final bool leaveSessionOut =
+        signingIn && Magic.make<NetworkDriver>('network') is LeavesSessionOut;
+    final MagicResponse response = leaveSessionOut
+        ? await Http.withoutSession.post(path, data: body)
+        : await Http.post(path, data: body);
 
     if (!response.successful) throw SocialAuthException.fromResponse(response);
 

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:magic/magic.dart';
+import 'package:magic_social_auth/src/exceptions/social_auth_exception.dart';
 import 'package:magic_social_auth/src/flow/pkce.dart';
 import 'package:magic_social_auth/src/flow/social_flow.dart';
 import 'package:magic_social_auth/src/flow/web_flow_slot.dart';
@@ -39,6 +40,9 @@ class _Backend {
 
   final List<_Seen> seen = [];
 
+  /// Paths answering 401, as the backend refuses a bad provider token.
+  final Set<String> refused = {};
+
   static Future<_Backend> start() async =>
       _Backend._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
 
@@ -65,10 +69,18 @@ class _Backend {
       _ => {'message': 'Not Found'},
     };
 
+    final bool isRefused = refused.contains(request.uri.path);
+
     request.response
-      ..statusCode = 200
+      ..statusCode = isRefused ? 401 : 200
       ..headers.contentType = ContentType.json
-      ..write(jsonEncode(answer));
+      ..write(
+        jsonEncode(
+          isRefused
+              ? {'message': 'Refused.', 'code': 'invalid_identity'}
+              : answer,
+        ),
+      );
     await request.response.close();
   }
 
@@ -127,6 +139,75 @@ void main() {
     Log.unfake();
     MagicApp.reset();
     Magic.flush();
+  });
+
+  Future<void> signInAsGuest() async {
+    final BaseGuard guard = Auth.guard() as BaseGuard;
+    await guard.storeToken('guest-token');
+    guard.setUser(_User()..setRawAttributes({'id': 7}, sync: true));
+  }
+
+  Future<void> expectRefusedSignInKeepsGuest(
+    Future<SocialAuthResult> Function() attempt,
+    String path,
+  ) async {
+    await signInAsGuest();
+    backend.refused.add(path);
+
+    await expectLater(
+      attempt(),
+      throwsA(
+        isA<SocialAuthException>().having(
+          (e) => e.statusCode,
+          'statusCode',
+          401,
+        ),
+      ),
+    );
+
+    expect(Auth.check(), isTrue);
+    expect(await Auth.getToken(), 'guest-token');
+    expect(backend.seen.single.path, path);
+    expect(backend.seen.single.authorization, isNull);
+  }
+
+  test('a refused provider token keeps the guest signed in', () async {
+    await expectRefusedSignInKeepsGuest(
+      () => _LoopbackFlow().token('google', idToken: 'bad'),
+      '/api/v1/auth/social/google/token',
+    );
+  });
+
+  test(
+    'a refused browser sign-in exchange keeps the guest signed in',
+    () async {
+      await expectRefusedSignInKeepsGuest(
+        () => _LoopbackFlow().signIn('github'),
+        '/api/v1/auth/social/exchange',
+      );
+    },
+  );
+
+  test('a native connect and confirm send the bearer', () async {
+    await signInAsGuest();
+    final _LoopbackFlow flow = _LoopbackFlow();
+
+    await flow.token('google', idToken: 'x', intent: SocialIntent.connect);
+    await flow.token('google', idToken: 'x', intent: SocialIntent.confirm);
+
+    expect(backend.seen.map((s) => s.authorization), [
+      'Bearer guest-token',
+      'Bearer guest-token',
+    ]);
+  });
+
+  test('a browser confirm sends the bearer on the exchange', () async {
+    await signInAsGuest();
+
+    await _LoopbackFlow().confirm('github');
+
+    expect(backend.seen.single.path, '/api/v1/auth/social/exchange');
+    expect(backend.seen.single.authorization, 'Bearer guest-token');
   });
 
   test('a sign-in exchanges {code, code_verifier} for the session', () async {

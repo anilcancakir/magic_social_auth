@@ -25,6 +25,7 @@ Google (iOS, Android) and Apple (iOS) already hold an ID token after their nativ
 - Apple: the sheet gets the lowercase sha256 hex of a fresh nonce; the backend gets the raw nonce and the authorisation code. One nonce per sheet.
 - Google: the sheet asks with a fresh nonce so every sign-in mints a new token; the backend gets no nonce.
 - The token is single use; a replayed one is refused.
+- A `signin` is sent without the session that is already open, see [Completing a Sign-In](#completing-a-sign-in).
 
 <a name="browser-flow"></a>
 ## Browser Flow
@@ -39,6 +40,8 @@ On iOS the browser is a web authentication session; on Android an Auth Tab with 
 
 <a name="completing-a-sign-in"></a>
 ## Completing a Sign-In
+
+A sign-in, by ID token or by code exchange, goes through `Http.withoutSession`: it carries no bearer, and the 401 of a refused attempt never refreshes or ends a session that is already open, such as a guest's. A custom network driver that does not implement `LeavesSessionOut` gets a plain `Http.post`, which carries the open session. `SocialFlow.exchange` called directly does too, since a code does not say whether its flow was a sign-in.
 
 Without `magic_starter`, the app finishes the sign-in itself:
 

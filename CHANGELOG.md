@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The `magic` floor rises to `^1.17.0`.** 1.17.0 is the first release with `Http.withoutSession`, which a sign-in is sent through. (`pubspec.yaml`, `example/pubspec.yaml`, `README.md`, `llms.txt`, `doc/getting-started/installation.md`, `skills/magic-social-auth/SKILL.md`, `CLAUDE.md`) [#45](https://github.com/anilcancakir/magic_social_auth/pull/45)
+
+### Fixed
+
+- **A refused social sign-in no longer ends the session that is already open.** An app that keeps a guest signed in while the person signs in sent the guest's token with the sign-in, and magic's auth interceptor read the backend's 401 for a bad provider token as the end of the guest's session. The ID token post with `intent` `signin` and the code exchange of a sign-in now go through `Http.withoutSession`, so they carry no token and their 401 is the caller's to handle. A connect and a confirm act on the open session and are sent as before, and so is an `exchange` called directly, which does not know whether its flow was a sign-in. A `SocialFlow` subclass that overrides `exchange` still sees the exchange of a connect and of a confirm, but no longer that of a sign-in. A custom network driver that does not implement `LeavesSessionOut` gets a plain `Http.post`, so it still sends the open session's token. (`lib/src/flow/social_flow.dart`, `doc/basics/flows.md`) [#45](https://github.com/anilcancakir/magic_social_auth/pull/45)
+
 ## [2.0.0] - 2026-12-01
 
 ### Added
