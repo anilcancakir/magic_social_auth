@@ -535,6 +535,64 @@ void main() {
     });
   });
 
+  group('the open session', () {
+    setUp(() {
+      answers['/user/social-accounts/link-ticket'] = Http.response({
+        'data': {'ticket': 't'},
+      });
+      answers['/auth/social/exchange'] = Http.response({
+        'data': {'token': 't'},
+      });
+      answers['/auth/social/google/token'] = Http.response({
+        'data': {'token': 't'},
+      });
+    });
+
+    List<bool> leftOut() => [for (final r in sent()) r.withoutSession];
+
+    _ScriptedFlow browser() =>
+        _ScriptedFlow(SocialPlatform.android)
+          ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+    test('is left out of a sign-in, by token and by exchange', () async {
+      await browser().token('google', idToken: 'x');
+      await browser().signIn('github');
+
+      expect(leftOut(), [true, true]);
+    });
+
+    test('stays on a connect and a confirm, by token and exchange', () async {
+      final _ScriptedFlow flow = browser();
+
+      await flow.token('google', idToken: 'x', intent: SocialIntent.connect);
+      await flow.token('google', idToken: 'x', intent: SocialIntent.confirm);
+      await flow.connect('github', null);
+      await flow.confirm('github');
+
+      expect(leftOut(), [false, false, false, false, false]);
+    });
+
+    test('stays on an exchange called directly, which has no intent', () async {
+      await browser().exchange('c', 'v');
+
+      expect(leftOut(), [false]);
+    });
+
+    test('is posted as before through a driver that cannot leave it', () async {
+      final _SendingDriver driver = _SendingDriver(http);
+      Magic.app.setInstance('network', driver);
+
+      await browser().token('google', idToken: 'x');
+      await browser().signIn('github');
+
+      expect(sent().map((r) => r.url), [
+        '/auth/social/google/token',
+        '/auth/social/exchange',
+      ]);
+      expect(leftOut(), [false, false]);
+    });
+  });
+
   group('token', () {
     test('Apple gets the raw nonce and the authorization code', () async {
       answers['/auth/social/apple/token'] = Http.response({
@@ -596,6 +654,24 @@ void main() {
       );
     });
   });
+}
+
+/// A driver that can send but does not say it keeps the session-less mark, as a
+/// custom one may. `Http.withoutSession` throws on it.
+class _SendingDriver implements NetworkDriver, SendsRequests {
+  _SendingDriver(this._recorder);
+
+  final FakeNetworkDriver _recorder;
+
+  @override
+  Future<MagicResponse> post(
+    String url, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) => _recorder.post(url, data: data, headers: headers);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A [SocialFlow] with the browser stood in for.
