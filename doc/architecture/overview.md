@@ -78,8 +78,8 @@ Signing in with GitHub on Android, from tap to session:
 5. Backend -> GitHub -> backend callback -> 302 to social_auth.callback.android
    with ?code=<one-time code>
 
-6. SocialFlow.exchange(code, verifier)
-   - POST auth/social/exchange {code, code_verifier}
+6. SocialFlow.signIn posts the code and its verifier, without the open session
+   - Http.withoutSession -> POST auth/social/exchange {code, code_verifier}
    - SocialAuthResult.fromJson(answer)
 
 7. The caller decides what the result means:

@@ -326,6 +326,29 @@ void main() {
   });
 
   group('connect', () {
+    test('trades its code through exchange, as a sign-in does not', () async {
+      answers['/user/social-accounts/link-ticket'] = Http.response({
+        'data': {'ticket': 't1ck3t'},
+      });
+      answers['/auth/social/exchange'] = Http.response({
+        'data': {'provider': 'github', 'email': 'user@example.com'},
+      });
+      final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.android)
+        ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+      await flow.connect('github', null);
+      expect(flow.exchanged, ['c']);
+
+      answers['/auth/social/exchange'] = Http.response({
+        'data': {
+          'user': {'id': 1},
+          'token': '1|abc',
+        },
+      });
+      await flow.signIn('github');
+      expect(flow.exchanged, ['c']);
+    });
+
     test('posts link-ticket, then browses with the same challenge', () async {
       answers['/user/social-accounts/link-ticket'] = Http.response({
         'data': {'ticket': 't1ck3t'},
@@ -698,6 +721,16 @@ class _ScriptedFlow extends SocialFlow {
 
   /// Thrown by the browser instead of answering.
   Object? failWith;
+
+  /// The codes that went through the public [exchange].
+  final List<String> exchanged = [];
+
+  @override
+  Future<SocialAuthResult> exchange(String code, String verifier) {
+    exchanged.add(code);
+
+    return super.exchange(code, verifier);
+  }
 
   @override
   Future<String> authenticate({

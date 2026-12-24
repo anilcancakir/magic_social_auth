@@ -26,9 +26,9 @@ enum SocialIntent {
 ///
 /// Two ways in. The browser flow (any provider): [redirectUrl] starts it at
 /// the backend, [browse] waits for the callback carrying a one-time code, and
-/// [exchange] trades that code plus the PKCE verifier for the outcome.
-/// [signIn], [connect] and [confirm] compose it. The native token endpoint
-/// (Google and Apple SDKs): [token] posts the provider's ID token.
+/// that code plus the PKCE verifier is traded for the outcome. [signIn],
+/// [connect] and [confirm] do all of it. The native token endpoint (Google and
+/// Apple SDKs): [token] posts the provider's ID token.
 ///
 /// Every flow mints a new [Pkce] pair and a new link ticket; nothing is cached
 /// or persisted, so a retry is always a fresh flow. Requests go through magic's
@@ -148,11 +148,11 @@ class SocialFlow {
         throw const SocialAuthCancelledException(superseded: true);
       }
 
-      return await _exchange(
-        _codeFrom(callback),
-        pkce.verifier,
-        signingIn: ticket == null && !confirm,
-      );
+      final String code = _codeFrom(callback);
+
+      return ticket == null && !confirm
+          ? await _exchange(code, pkce.verifier, signingIn: true)
+          : await exchange(code, pkce.verifier);
     } finally {
       _slot.release(flow);
     }
@@ -226,8 +226,8 @@ class SocialFlow {
   /// Trades a callback [code] and the flow's [verifier] for its outcome.
   ///
   /// The request carries the open session, since a code does not say whether
-  /// its flow was a sign-in. [signIn] and [authorize] know, and leave the
-  /// session out of a sign-in's exchange.
+  /// its flow was a sign-in. [connect] and [confirm] go through here; [signIn]
+  /// does not, and leaves the session out of its exchange.
   Future<SocialAuthResult> exchange(String code, String verifier) {
     return _exchange(code, verifier, signingIn: false);
   }
