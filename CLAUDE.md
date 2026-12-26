@@ -24,7 +24,7 @@ lib/
 ├── cli.dart                     # Flutter-free barrel: the dowel provider only
 └── src/
     ├── social_auth_manager.dart # Singleton: driver per name and platform, extend(), signOut()
-    ├── contracts/               # SocialDriver: signIn, beginConnect, connect, confirm, signOut
+    ├── contracts/               # SocialDriver: signIn, beginConnect, connect, confirm, signOut; SocialSignInExtra: signInWithExtra
     ├── drivers/                 # GoogleDriver and AppleDriver (native), RedirectDriver (browser flow)
     ├── flow/                    # SocialFlow (wire protocol), Pkce, Nonce, WebFlowSlot (one browser flow)
     ├── models/                  # SocialAuthResult, SocialPlatform (_io, _web, _stub conditional imports)
@@ -39,7 +39,7 @@ skills/magic-social-auth/        # Agent skill, installed with `npx skills add a
 tool/check-docs.py               # Offline docs gate, run by docs-link-check.yml
 ```
 
-**Browser flow:** `SocialFlow` mints a `Pkce` pair, claims the `WebFlowSlot`, opens `<network.drivers.api.base_url>/auth/social/{provider}/redirect` with `flutter_web_auth_2`, takes the one-time code from `social_auth.callback.<platform>` and posts `{code, code_verifier}` to `auth/social/exchange`. **Native flow:** the driver posts the SDK's ID token to `auth/social/{provider}/token`. Both end in a `SocialAuthResult`; the caller runs `Auth.login`, the 2FA challenge and `deletionCancelled`. A sign-in's token post and exchange go through `Http.withoutSession`; a connect, a confirm and the link ticket carry the bearer.
+**Browser flow:** `SocialFlow` mints a `Pkce` pair, claims the `WebFlowSlot`, opens `<network.drivers.api.base_url>/auth/social/{provider}/redirect` with `flutter_web_auth_2`, takes the one-time code from `social_auth.callback.<platform>` and posts `{code, code_verifier}` to `auth/social/exchange`. **Native flow:** the driver posts the SDK's ID token to `auth/social/{provider}/token`. Both end in a `SocialAuthResult`; the caller runs `Auth.login`, the 2FA challenge and `deletionCancelled`. A sign-in's token post and exchange go through `Http.withoutSession`; a connect, a confirm and the link ticket carry the bearer. A sign-in may carry the app's own fields (`signInWithExtra`): the package's keys win, never in the redirect URL, and in the browser flow the backend has created a new account before the exchange.
 
 **Backend contract:** `magic-starter-laravel`'s `doc/basics/social-login.md` and `account-deletion.md`. `social_auth.callback.ios` and `.android` must equal the backend's `MAGIC_STARTER_SOCIAL_IOS_REDIRECT` and `MAGIC_STARTER_SOCIAL_ANDROID_REDIRECT`. Change one side, keep the other in sync.
 
@@ -79,7 +79,8 @@ Every feature, fix, or refactor goes through red-green-refactor: write a failing
 | Importing the `social_platform_*.dart` files directly | Use `SocialPlatformExtension.current`; `_io`, `_web` and `_stub` are picked by conditional import |
 | `SocialAuth.signOut()` after a restored session | It reaches only cached drivers; sign Google out by name on every signed-out transition (the bridge does) |
 | Reading a backend refusal by message | Switch on `SocialAuthException.code` |
-| Adding a member to magic_starter's `MagicStarterSocialAuth` contract without touching this package | Edit `_contractMembers` in `test/cli/commands/social_install_command_test.dart` and the bridge stub together |
+| Adding a member to magic_starter's `MagicStarterSocialAuth` or `MagicStarterSocialSignInExtra` contract without touching this package | Edit `_contractMembers` in `test/cli/commands/social_install_command_test.dart` and the bridge stub together |
+| Adding a key to a token post or an exchange | Add it to `SocialFlow._packageKeys`, or an app's sign-up field can set it |
 | Relative paths in `pubspec_overrides.yaml` | Use absolute ones; the file is never committed |
 
 ## Release

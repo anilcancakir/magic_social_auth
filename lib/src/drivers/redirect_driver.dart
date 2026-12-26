@@ -1,4 +1,5 @@
 import '../contracts/social_driver.dart';
+import '../contracts/social_sign_in_extra.dart';
 import '../flow/pkce.dart';
 import '../flow/social_flow.dart';
 import '../models/social_auth_result.dart';
@@ -9,7 +10,7 @@ import '../models/social_platform.dart';
 /// Serves GitHub and Microsoft everywhere, Apple off iOS and Google on the
 /// web: the backend talks to the provider, and the app only carries a PKCE
 /// pair and a one-time code (see [SocialFlow]).
-class RedirectDriver extends SocialDriver {
+class RedirectDriver extends SocialDriver implements SocialSignInExtra {
   RedirectDriver(this.name, super.config, {super.platform, SocialFlow? flow})
     : _browser = flow ?? SocialFlow(platform: platform);
 
@@ -27,6 +28,13 @@ class RedirectDriver extends SocialDriver {
 
   @override
   Future<SocialAuthResult> signIn() => _browser.signIn(name);
+
+  @override
+  Future<SocialAuthResult> signInWithExtra(Map<String, Object> extra) {
+    if (extra.isEmpty) return signIn();
+
+    return _browser.signInWithExtra(name, extra);
+  }
 
   @override
   Future<Future<SocialAuthResult> Function()> beginConnect(

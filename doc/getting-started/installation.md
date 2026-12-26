@@ -7,6 +7,7 @@ Social sign-in for Flutter apps built on the Magic Framework, against the `magic
 - [Run social:install](#run-socialinstall)
 - [What social:install Writes](#what-socialinstall-writes)
 - [Run social:doctor](#run-socialdoctor)
+- [Sign-Up Fields in an Earlier Bridge](#sign-up-fields-in-an-earlier-bridge)
 - [Backend Environment](#backend-environment)
 - [Provider Consoles](#provider-consoles)
 - [Platform Notes](#platform-notes)
@@ -97,7 +98,7 @@ The Google client ids must look like `123-abc.apps.googleusercontent.com`; anyth
 | Every entitlements file the iOS app target signs with | `apple` enabled | `com.apple.developer.applesignin` = `[Default]`, merged into any array the file already has. A project that signs with no entitlements file gets `ios/Runner/Runner.entitlements` and the target is pointed at it. |
 | `android/app/src/main/AndroidManifest.xml` | `--android-callback` given | The `com.linusu.flutter_web_auth_2.CallbackActivity` activity: `exported="true"`, `taskAffinity=""`, one `autoVerify` intent filter (`VIEW`, `DEFAULT`, `BROWSABLE`, scheme `https`, the callback's host and path). An existing activity with different filters is never rewritten; the install warns with the block it expected. |
 | `web/auth.html` | the project has a `web/` directory | The page the web popup posts its result back through. |
-| `lib/app/providers/social_auth_starter_service_provider.dart` | `magic_starter` is in `pubspec.yaml` | The bridge that plugs this package into the starter's screens, registered in `lib/config/app.dart`. |
+| `lib/app/providers/social_auth_starter_service_provider.dart` | `magic_starter` is in `pubspec.yaml` | The bridge that plugs this package into the starter's screens, registered in `lib/config/app.dart`. It sends [sign-up fields](#sign-up-fields-in-an-earlier-bridge) when `pubspec.lock` resolves `magic_starter` 2.10.0 or newer. |
 
 The browser flow's iOS custom scheme is not registered in `Info.plist`: the iOS web authentication session delivers the return only to the app that started it. The Android Google sign-in needs no manifest edit.
 
@@ -116,9 +117,56 @@ Every way of getting the native half wrong is silent: a sign-in sheet that close
 | iOS | `Info.plist` has `GIDClientID`, `GIDServerClientID` and the reversed client id URL scheme; Sign in with Apple is in every entitlements file the app target signs with; Apple is not disabled while another provider is enabled (App Store guideline 4.8 asks an iOS app that offers another third-party sign-in to offer Sign in with Apple too). |
 | Android | The `CallbackActivity` is declared with `exported="true"`, `taskAffinity=""` and an `autoVerify` https filter for the callback; no other activity's App Link filter overlaps the callback. |
 | Web | `web/auth.html` exists and posts the `flutter-web-auth-2` message back to the app. |
-| magic_starter bridge | Only when `magic_starter` is a dependency: the bridge file exists and `SocialAuthStarterServiceProvider` is registered in `lib/config/app.dart`. |
+| magic_starter bridge | Only when `magic_starter` is a dependency: the bridge file exists and `SocialAuthStarterServiceProvider` is registered in `lib/config/app.dart`. A hint, which does not change the exit code, when `magic_starter` is 2.10.0 or newer and the bridge does not implement `MagicStarterSocialSignInExtra`. |
 
 Without `lib/config/social_auth.dart` the doctor reports only the Config section. It cannot prove that an Android App Link verifies (Google fetches `assetlinks.json` at install time) or that a provider console lists the callback; those stay a device and a console check.
+
+<a name="sign-up-fields-in-an-earlier-bridge"></a>
+## Sign-Up Fields in an Earlier Bridge
+
+A bridge published by an earlier version of this package, or while the app was on a `magic_starter` older than 2.10.0, does not receive the starter's [sign-up fields](../basics/flows.md#sign-up-fields). Running `social:install` again with your flags publishes the current one. It publishes nothing when you have edited any file it wrote, such as the config or `web/auth.html`, unless you pass `--force`, which rewrites them all from the templates. In a bridge you edited by hand, or to keep your edits, add the second interface,
+
+```dart
+class AppSocialAuth
+    implements MagicStarterSocialAuth, MagicStarterSocialSignInExtra {
+```
+
+and replace `signIn` with these two methods:
+
+```dart
+@override
+Future<Map<String, dynamic>> signIn(String provider) {
+  return signInWithExtra(provider, const <String, Object>{});
+}
+
+@override
+Future<Map<String, dynamic>> signInWithExtra(
+  String provider,
+  Map<String, Object> extra,
+) {
+  _appleName = null;
+
+  return _guard(() async {
+    final SocialDriver driver = SocialAuth.driver(provider);
+    final bool fieldsDropped = extra.isNotEmpty && driver is! SocialSignInExtra;
+    assert(!fieldsDropped, 'The $provider driver cannot send sign-up fields.');
+    if (fieldsDropped) {
+      Log.warning('The $provider social driver cannot send sign-up fields.');
+    }
+
+    final SocialAuthResult result = await switch (driver) {
+      final SocialSignInExtra sender when extra.isNotEmpty =>
+        sender.signInWithExtra(extra),
+      _ => driver.signIn(),
+    };
+    if (result is AppleSignInResult && !result.isTwoFactor) {
+      _rememberAppleName(result);
+    }
+
+    return _signInBody(result);
+  });
+}
+```
 
 <a name="backend-environment"></a>
 ## Backend Environment

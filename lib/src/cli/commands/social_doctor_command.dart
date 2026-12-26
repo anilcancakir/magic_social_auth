@@ -54,7 +54,12 @@ class SocialDoctorCommand extends DowelCommand {
       ]);
     }
 
-    // 2. One block per section; the exit code follows the issue count.
+    // 2. One block per section; the exit code follows the issue count. A hint
+    //    is worth doing but breaks nothing, so it does not count.
+    final Map<String, List<String>> hints = <String, List<String>>{
+      if (inspection.config != null)
+        'magic_starter bridge': inspection.bridgeHints(),
+    };
     ctx.output.writeln('magic_social_auth doctor');
     int issues = 0;
     for (final (String title, List<String> found) in sections) {
@@ -63,6 +68,9 @@ class SocialDoctorCommand extends DowelCommand {
       if (found.isEmpty) ctx.output.writeln('  ok');
       for (final String issue in found) {
         ctx.output.writeln('  - $issue');
+      }
+      for (final String hint in hints[title] ?? const <String>[]) {
+        ctx.output.writeln('  hint: $hint');
       }
       issues += found.length;
     }
@@ -587,6 +595,25 @@ class _Inspection {
       else if (!providers.contains('${SocialInstallCommand.bridgeProvider}('))
         '${SocialInstallCommand.bridgeProvider} is not registered in '
             'lib/config/app.dart.',
+    ];
+  }
+
+  /// A bridge published before this package sent sign-up fields, or against a
+  /// magic_starter older than 2.10.0, keeps working but never receives them.
+  List<String> bridgeHints() {
+    final String? bridge = _read(SocialInstallCommand.bridgePath)
+        ?.replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
+    if (bridge == null ||
+        bridge.contains('MagicStarterSocialSignInExtra') ||
+        !SocialInstallCommand.starterTakesExtra(root)) {
+      return const <String>[];
+    }
+
+    return <String>[
+      '${SocialInstallCommand.bridgePath} does not implement '
+          'MagicStarterSocialSignInExtra (signInWithExtra), so magic_starter '
+          'sign-up fields are dropped on a social sign-in. See the installation '
+          'docs.',
     ];
   }
 

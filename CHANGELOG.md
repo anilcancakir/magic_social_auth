@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A social sign-in can send the app's own sign-up fields, such as a referral code.** `SocialSignInExtra.signInWithExtra(extra)`, implemented by `GoogleDriver`, `AppleDriver` and `RedirectDriver`, with `SocialFlow.signInWithExtra` and `SocialFlow.tokenWithExtra` under it. Which request carries the fields depends on the flow: a native sheet sends them on the ID token post, the request that creates a new account; the browser flow sends them on the code exchange, and by then the backend has already created a new account in the provider's callback. They are never put in the redirect URL, the package's own keys are dropped from them, and a connect or a confirm takes none. Without fields nothing changes. With them, a `SocialFlow` subclass that overrides `token` or `authorize`, or a driver subclass that overrides `signIn`, does not see that sign-in through the override. (`lib/src/contracts/social_sign_in_extra.dart`, `lib/src/flow/social_flow.dart`, `lib/src/drivers/`) [#47](https://github.com/anilcancakir/magic_social_auth/issues/47)
+- **The published `magic_starter` bridge sends the starter's sign-up fields.** `social:install` publishes it with `MagicStarterSocialSignInExtra` when `pubspec.lock` resolves `magic_starter` 2.10.0 or newer, and without it on an older one. A driver that does not implement `SocialSignInExtra` signs in without the fields, with an assert in debug and a `Log.warning` in release. The starter's stock login and register views send no fields, so an app passes them from its own view. A bridge published earlier is left as it is: `social:doctor` points it out as a hint, and the installation page shows the lines to add. (`assets/stubs/install/`, `lib/src/cli/`) [#47](https://github.com/anilcancakir/magic_social_auth/issues/47)
+
 ## [2.0.1] - 2026-12-24
 
 ### Changed

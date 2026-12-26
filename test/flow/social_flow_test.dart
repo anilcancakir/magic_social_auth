@@ -616,6 +616,156 @@ void main() {
     });
   });
 
+  group('sign-up fields', () {
+    /// Every key the package sends on some post, filled by the app.
+    const Map<String, Object> reserved = {
+      'id_token': 'mine',
+      'nonce': 'mine',
+      'authorization_code': 'mine',
+      'intent': 'connect',
+      'code': 'mine',
+      'code_verifier': 'mine',
+      'password': 'mine',
+      'confirmation_token': 'mine',
+    };
+
+    setUp(() {
+      answers['/auth/social/google/token'] = Http.response({
+        'data': {'token': 't'},
+      });
+      answers['/auth/social/apple/token'] = Http.response({
+        'data': {'token': 't'},
+      });
+      answers['/auth/social/exchange'] = Http.response({
+        'data': {'token': 't'},
+      });
+    });
+
+    _ScriptedFlow browser([SocialPlatform platform = SocialPlatform.android]) =>
+        _ScriptedFlow(platform)
+          ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+    test('go on the token post, which leaves the session out', () async {
+      await browser().tokenWithExtra('google', {
+        'referral_code': 'ABC',
+        'seats': 3,
+      }, idToken: 'x');
+
+      expect(sent().single.url, '/auth/social/google/token');
+      expect(sent().single.data, {
+        'referral_code': 'ABC',
+        'seats': 3,
+        'id_token': 'x',
+        'intent': 'signin',
+      });
+      expect(sent().single.withoutSession, isTrue);
+    });
+
+    test('never replace or add a package key on the token post', () async {
+      final SocialFlow flow = browser();
+      final Nonce nonce = Nonce.generate();
+
+      await flow.tokenWithExtra('google', reserved, idToken: 'x');
+      await flow.tokenWithExtra(
+        'apple',
+        reserved,
+        idToken: 'y',
+        nonce: nonce,
+        authorizationCode: 'c1a2',
+      );
+
+      expect(sent().map((r) => r.data), [
+        {'id_token': 'x', 'intent': 'signin'},
+        {
+          'id_token': 'y',
+          'nonce': nonce.raw,
+          'authorization_code': 'c1a2',
+          'intent': 'signin',
+        },
+      ]);
+    });
+
+    test('go on the browser exchange, never into the redirect URL', () async {
+      final _ScriptedFlow flow = browser();
+
+      await flow.signInWithExtra('github', {
+        ...reserved,
+        'referral_code': 'ABC',
+      });
+
+      final Map<dynamic, dynamic> body = sent().single.data as Map;
+      expect(body.keys, {'referral_code', 'code', 'code_verifier'});
+      expect(body['referral_code'], 'ABC');
+      expect(body['code'], 'c');
+      expect(body['code_verifier'], isNot('mine'));
+      expect(sent().single.withoutSession, isTrue);
+      expect(Uri.parse(flow.calls.single.url).queryParameters.keys, {
+        'platform',
+        'challenge',
+      });
+    });
+
+    test('reach authenticate on the web with no await before it', () {
+      final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.web)..hold = true;
+
+      unawaited(flow.signInWithExtra('github', {'referral_code': 'ABC'}));
+
+      expect(flow.calls, hasLength(1));
+    });
+
+    test('are not kept for the flow that follows', () async {
+      final _ScriptedFlow flow = browser();
+
+      await flow.signInWithExtra('github', {'referral_code': 'ABC'});
+      await flow.confirm('github');
+
+      expect((sent().last.data as Map).keys, {'code', 'code_verifier'});
+    });
+
+    test('when empty, run the overridable members of a sign-in', () async {
+      final _AppFlow flow = _AppFlow()
+        ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+      await flow.signInWithExtra('github', const {});
+      await flow.tokenWithExtra('google', const {}, idToken: 'x');
+
+      expect(flow.seen, [
+        'signIn',
+        'authorize',
+        'redirectUrl',
+        'browse',
+        'token',
+      ]);
+      expect((sent().first.data as Map).keys, {'code', 'code_verifier'});
+      expect(sent().last.data, {'id_token': 'x', 'intent': 'signin'});
+    });
+
+    test('leave a 2.0.1 subclass its members on a plain sign-in', () async {
+      final _AppFlow flow = _AppFlow()
+        ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+      await flow.signIn('github');
+
+      expect(flow.seen, ['signIn', 'authorize', 'redirectUrl', 'browse']);
+    });
+
+    test('leave a 2.0.1 subclass its members on connect and confirm', () async {
+      answers['/user/social-accounts/link-ticket'] = Http.response({
+        'data': {'ticket': 't'},
+      });
+      final _AppFlow flow = _AppFlow()
+        ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+      await flow.connect('github', null);
+      await flow.confirm('github');
+
+      expect(
+        flow.seen,
+        containsAll(<String>['connect', 'linkTicket', 'confirm', 'exchange']),
+      );
+    });
+  });
+
   group('token', () {
     test('Apple gets the raw nonce and the authorization code', () async {
       answers['/auth/social/apple/token'] = Http.response({
@@ -677,6 +827,115 @@ void main() {
       );
     });
   });
+}
+
+/// A [SocialFlow] as an app wrote it against 2.0.1: every public member
+/// overridden with the signature it had there.
+class _AppFlow extends _ScriptedFlow {
+  _AppFlow() : super(SocialPlatform.android);
+
+  final List<String> seen = [];
+
+  @override
+  Future<SocialAuthResult> signIn(String provider) {
+    seen.add('signIn');
+
+    return super.signIn(provider);
+  }
+
+  @override
+  Future<SocialAuthResult> authorize(
+    String provider,
+    Pkce pkce, {
+    String? ticket,
+    bool confirm = false,
+  }) {
+    seen.add('authorize');
+
+    return super.authorize(provider, pkce, ticket: ticket, confirm: confirm);
+  }
+
+  @override
+  Future<SocialAuthResult> connect(
+    String provider,
+    Map<String, String>? proof,
+  ) {
+    seen.add('connect');
+
+    return super.connect(provider, proof);
+  }
+
+  @override
+  Future<SocialAuthResult> confirm(String provider) {
+    seen.add('confirm');
+
+    return super.confirm(provider);
+  }
+
+  @override
+  Future<String> linkTicket(
+    String provider,
+    String challenge,
+    Map<String, String>? proof,
+  ) {
+    seen.add('linkTicket');
+
+    return super.linkTicket(provider, challenge, proof);
+  }
+
+  @override
+  Future<SocialAuthResult> exchange(String code, String verifier) {
+    seen.add('exchange');
+
+    return super.exchange(code, verifier);
+  }
+
+  @override
+  Uri redirectUrl(
+    String provider,
+    SocialPlatform platform,
+    String challenge, {
+    String? ticket,
+    bool confirm = false,
+  }) {
+    seen.add('redirectUrl');
+
+    return super.redirectUrl(
+      provider,
+      platform,
+      challenge,
+      ticket: ticket,
+      confirm: confirm,
+    );
+  }
+
+  @override
+  Future<Uri> browse(Uri url, {bool ephemeral = false}) {
+    seen.add('browse');
+
+    return super.browse(url, ephemeral: ephemeral);
+  }
+
+  @override
+  Future<SocialAuthResult> token(
+    String provider, {
+    required String idToken,
+    Nonce? nonce,
+    String? authorizationCode,
+    SocialIntent intent = SocialIntent.signIn,
+    Map<String, String>? proof,
+  }) {
+    seen.add('token');
+
+    return super.token(
+      provider,
+      idToken: idToken,
+      nonce: nonce,
+      authorizationCode: authorizationCode,
+      intent: intent,
+      proof: proof,
+    );
+  }
 }
 
 /// A driver that can send but does not say it keeps the session-less mark, as a

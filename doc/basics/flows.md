@@ -5,6 +5,7 @@ Every provider ends at the same place: `magic-starter-laravel` answers a Sanctum
 - [Native Token Flow](#native-token-flow)
 - [Browser Flow](#browser-flow)
 - [Completing a Sign-In](#completing-a-sign-in)
+- [Sign-Up Fields](#sign-up-fields)
 - [Connecting a Provider](#connecting-a-provider)
 - [Confirming an Identity](#confirming-an-identity)
 - [Account Deletion](#account-deletion)
@@ -83,6 +84,48 @@ On the web, call this straight from the tap handler: the provider popup has to o
 With Apple, check for `AppleSignInResult` to pick up `givenName` and `familyName`; they exist on the first authorisation only.
 
 `magic_starter` apps do not write any of this: the bridge `social:install` publishes feeds the result into the starter's login and registration completion, which handles 2FA, `Auth.login` and `deletion_cancelled`.
+
+<a name="sign-up-fields"></a>
+## Sign-Up Fields
+
+An app may ask for a field of its own while a person signs up, such as a referral code. The built-in drivers implement `SocialSignInExtra`, whose `signInWithExtra` is `signIn` with those fields in the backend request:
+
+```dart
+import 'package:magic_social_auth/magic_social_auth.dart';
+
+Future<SocialAuthResult> signInWithReferral(String provider, String code) {
+  final SocialDriver driver = SocialAuth.driver(provider);
+
+  return switch (driver) {
+    final SocialSignInExtra sender => sender.signInWithExtra({
+      'referral_code': code,
+    }),
+    _ => driver.signIn(),
+  };
+}
+```
+
+Which request carries the fields decides what the backend can do with them:
+
+| Flow | Request with the fields | A new account at that point |
+|:-----|:------------------------|:----------------------------|
+| Native sheet (Google on iOS and Android, Apple on iOS) | `POST auth/social/{provider}/token` | Created by this request, so the backend can read the fields while it creates it. |
+| Browser flow | `POST auth/social/exchange` | Already created, in the provider's callback. The backend can read the fields on the exchange, but not while it creates the account. |
+
+The fields never go into the redirect URL, which lands in browser history and server logs. The package's own keys (`id_token`, `nonce`, `authorization_code`, `intent`, `code`, `code_verifier`, `password`, `confirmation_token`) are dropped from them. `connect` and `confirm` take none, and with an empty map `signInWithExtra` is `signIn`. On the web the popup opens in the same synchronous run, so call it straight from the tap handler.
+
+With fields, the sign-in runs through `SocialFlow.signInWithExtra` or `SocialFlow.tokenWithExtra`. A `SocialFlow` subclass that overrides `authorize` or `token`, or a driver subclass that overrides `signIn`, is not reached through that override.
+
+In a `magic_starter` app (2.10.0 or newer) pass the fields to the starter; the published bridge hands them to the driver:
+
+```dart
+MagicStarterAuthController.instance.doSocialSignIn(
+  'google',
+  extra: {'referral_code': code},
+);
+```
+
+The starter's stock login and register views send no fields. A view of the app's own passes them from `MagicStarterSocialButtons`, with `onSelected: (provider) => controller.doSocialSignIn(provider, extra: {...})`.
 
 <a name="connecting-a-provider"></a>
 ## Connecting a Provider

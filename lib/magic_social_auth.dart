@@ -6,6 +6,7 @@ export 'src/social_auth_manager.dart';
 
 // Contracts
 export 'src/contracts/social_driver.dart';
+export 'src/contracts/social_sign_in_extra.dart';
 
 // Drivers
 export 'src/drivers/apple_driver.dart';

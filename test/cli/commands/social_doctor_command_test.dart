@@ -105,6 +105,44 @@ void main() {
       }
     });
 
+    group('a bridge without the sign-up contract', () {
+      Future<void> installedOnOldStarter() async {
+        seedSocialProject(tempDir, starterVersion: '2.9.0');
+        final install = await runInstall(tempDir, fullInstallFlags);
+        expect(install.exitCode, 0, reason: install.output);
+      }
+
+      test('is a hint, not an issue, once the app has 2.10.0', () async {
+        await installedOnOldStarter();
+        File('${tempDir.path}/pubspec.lock')
+            .writeAsStringSync(starterLock('2.10.0'));
+
+        final run = await _runDoctor(tempDir);
+
+        expect(run.exitCode, 0, reason: run.output);
+        expect(run.output, contains('hint: '));
+        expect(run.output, contains('signInWithExtra'));
+        expect(run.output, contains('All checks passed'));
+      });
+
+      test('says nothing below 2.10.0', () async {
+        await installedOnOldStarter();
+
+        final run = await _runDoctor(tempDir);
+
+        expect(run.exitCode, 0, reason: run.output);
+        expect(run.output, isNot(contains('hint: ')));
+      });
+
+      test('says nothing about a bridge that has it', () async {
+        await installed();
+
+        final run = await _runDoctor(tempDir);
+
+        expect(run.output, isNot(contains('hint: ')));
+      });
+    });
+
     test('flags a project with no config', () async {
       seedSocialProject(tempDir);
 

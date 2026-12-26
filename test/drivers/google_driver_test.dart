@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:magic/magic.dart';
+import 'package:magic_social_auth/src/contracts/social_driver.dart';
+import 'package:magic_social_auth/src/contracts/social_sign_in_extra.dart';
 import 'package:magic_social_auth/src/drivers/google_driver.dart';
 import 'package:magic_social_auth/src/exceptions/social_auth_exception.dart';
 import 'package:magic_social_auth/src/models/social_auth_result.dart';
@@ -153,6 +155,44 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('signInWithExtra', () {
+    test('posts the fields with the ID token', () async {
+      final SocialDriver driver = _FakeGoogleDriver();
+
+      await (driver as SocialSignInExtra).signInWithExtra({
+        'referral_code': 'ABC',
+        'nonce': 'mine',
+      });
+
+      expect(sent().single.data, {
+        'referral_code': 'ABC',
+        'id_token': 'google-id-token',
+        'intent': 'signin',
+      });
+    });
+
+    test('without fields posts what signIn posts', () async {
+      await _FakeGoogleDriver().signInWithExtra(const {});
+
+      expect(sent().single.data, {
+        'id_token': 'google-id-token',
+        'intent': 'signin',
+      });
+    });
+
+    test('keeps nothing for the connect or confirm that follows', () async {
+      final _FakeGoogleDriver driver = _FakeGoogleDriver();
+
+      await driver.signInWithExtra({'referral_code': 'ABC'});
+      await driver.connect(null);
+      await driver.confirm();
+
+      for (final MagicRequest request in sent().skip(1)) {
+        expect((request.data as Map).keys, {'id_token', 'intent'});
+      }
     });
   });
 
