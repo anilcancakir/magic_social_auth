@@ -86,6 +86,23 @@ Future<void> signInWith(String provider) async {
 
 The package never logs the app in. A driver answers a `SocialAuthResult` and the caller decides what a session, a 2FA challenge or a cancelled deletion means. With `magic_starter` you write none of this: the published bridge hands the result to the starter's login and registration.
 
+To send a field of your own with a sign-in, such as a referral code, call `signInWithExtra`. The built-in drivers implement `SocialSignInExtra`:
+
+```dart
+Future<SocialAuthResult> signInWithReferral(String provider, String code) {
+  final SocialDriver driver = SocialAuth.driver(provider);
+
+  return switch (driver) {
+    final SocialSignInExtra sender => sender.signInWithExtra({
+      'referral_code': code,
+    }),
+    _ => driver.signIn(),
+  };
+}
+```
+
+A native sheet (Google, Apple) sends the field on the request that creates a new account. The browser flow sends it on the code exchange, after the backend has created the account. See [Sign-Up Fields](https://anilcancakir.com/magic/docs/social_auth/basics/flows#sign-up-fields).
+
 | Field | Set by |
 |-------|--------|
 | `token`, `user` | A completed sign-in: the Sanctum token and the user resource. Both are `null` on a challenged sign-in. |

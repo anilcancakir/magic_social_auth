@@ -47,6 +47,8 @@ Future<void> useDriver(String currentPassword) async {
 
 `beginConnect` exists for the web. A connect needs a link ticket first, which is a network request; a popup opened after an `await` is blocked as not user-initiated. So `beginConnect` does everything that needs the network and returns the call that opens the provider before its own first `await`. Run it from a fresh tap (an explicit "Continue to GitHub" button) and the popup opens. `connect(proof)` is `beginConnect` followed by the opener in one go, for mobile.
 
+The three built-in drivers also implement `SocialSignInExtra`: `signInWithExtra(extra)` signs in with the app's own [sign-up fields](./flows.md#sign-up-fields). A custom driver implements it only if it can send them.
+
 On the web a `signIn()` opens the popup in the same synchronous run as the call, so call it straight from the tap handler with no `await` before it.
 
 <a name="socialauthresult"></a>
