@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:magic/magic.dart';
+import 'package:magic_social_auth/src/contracts/social_sign_in_extra.dart';
 import 'package:magic_social_auth/src/drivers/redirect_driver.dart';
 import 'package:magic_social_auth/src/flow/pkce.dart';
 import 'package:magic_social_auth/src/flow/social_flow.dart';
@@ -68,6 +69,37 @@ void main() {
 
     expect(sent().single.url, '/auth/social/exchange');
     expect(result.token, '1|abc');
+  });
+
+  group('signInWithExtra', () {
+    test('puts the fields on the exchange', () async {
+      final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.web);
+      final RedirectDriver driver = RedirectDriver(
+        'github',
+        const {},
+        flow: flow,
+      );
+
+      await driver.signInWithExtra({'referral_code': 'ABC'});
+
+      expect((sent().single.data as Map)['referral_code'], 'ABC');
+      expect(flow.urls.single.query, isNot(contains('referral_code')));
+      expect(driver, isA<SocialSignInExtra>());
+    });
+
+    test('opens the browser with no await before it', () {
+      final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.web)..hold = true;
+
+      unawaited(
+        RedirectDriver(
+          'github',
+          const {},
+          flow: flow,
+        ).signInWithExtra({'referral_code': 'ABC'}),
+      );
+
+      expect(flow.urls, hasLength(1));
+    });
   });
 
   group('beginConnect', () {

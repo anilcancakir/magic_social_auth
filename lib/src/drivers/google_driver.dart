@@ -4,6 +4,7 @@ import 'package:google_sign_in_platform_interface/google_sign_in_platform_interf
 import 'package:magic/magic.dart' show Log;
 
 import '../contracts/social_driver.dart';
+import '../contracts/social_sign_in_extra.dart';
 import '../exceptions/social_auth_exception.dart';
 import '../flow/nonce.dart';
 import '../flow/social_flow.dart';
@@ -22,7 +23,7 @@ import '../models/social_platform.dart';
 /// Config (`social_auth.providers.google`): `ios_client_id` (the iOS OAuth
 /// client) and `server_client_id` (the web OAuth client, the ID token's
 /// audience the backend accepts).
-class GoogleDriver extends SocialDriver {
+class GoogleDriver extends SocialDriver implements SocialSignInExtra {
   GoogleDriver(super.config, {super.platform, SocialFlow? flow})
     : _flow = flow ?? SocialFlow(platform: platform);
 
@@ -54,6 +55,15 @@ class GoogleDriver extends SocialDriver {
 
   @override
   Future<SocialAuthResult> signIn() => _post(SocialIntent.signIn);
+
+  @override
+  Future<SocialAuthResult> signInWithExtra(Map<String, Object> extra) async {
+    if (extra.isEmpty) return signIn();
+
+    final String idToken = await _idToken();
+
+    return _flow.tokenWithExtra(name, extra, idToken: idToken);
+  }
 
   @override
   Future<Future<SocialAuthResult> Function()> beginConnect(

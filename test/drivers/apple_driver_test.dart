@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
+import 'package:magic_social_auth/src/contracts/social_sign_in_extra.dart';
 import 'package:magic_social_auth/src/drivers/apple_driver.dart';
 import 'package:magic_social_auth/src/exceptions/social_auth_exception.dart';
 import 'package:magic_social_auth/src/models/social_auth_result.dart';
@@ -150,6 +151,27 @@ void main() {
       );
       expect(sent(), isEmpty);
     });
+  });
+
+  test('signInWithExtra posts the fields and keeps the Apple name', () async {
+    final _FakeAppleDriver driver = _FakeAppleDriver(givenName: 'Ada');
+
+    final AppleSignInResult result = await driver.signInWithExtra({
+      'referral_code': 'ABC',
+      'id_token': 'mine',
+      'authorization_code': 'mine',
+    });
+
+    final Map<dynamic, dynamic> body = sent().single.data as Map;
+    expect(body, {
+      'referral_code': 'ABC',
+      'id_token': 'apple-id-token',
+      'nonce': body['nonce'],
+      'authorization_code': 'apple-code',
+      'intent': 'signin',
+    });
+    expect(result.givenName, 'Ada');
+    expect(driver, isA<SocialSignInExtra>());
   });
 
   test('connect posts intent connect with the proof', () async {

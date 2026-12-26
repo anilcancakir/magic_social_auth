@@ -28,7 +28,7 @@ class SocialAuthStarterServiceProvider extends ServiceProvider {
 ///
 /// Every failure leaves as a [MagicStarterSocialException]: a cancelled flow is
 /// marked `cancelled`, a backend refusal carries its `code`.
-class AppSocialAuth implements MagicStarterSocialAuth {
+class AppSocialAuth{{ bridge_contracts }} {
   bool _signedIn = false;
 
   /// The name Apple shared with the sign-in that is about to open a session.
@@ -82,10 +82,39 @@ class AppSocialAuth implements MagicStarterSocialAuth {
 
   @override
   Future<Map<String, dynamic>> signIn(String provider) {
+    return signInWithExtra(provider, const <String, Object>{});
+  }
+
+  /// [signIn] with the app's own sign-up fields, which the driver sends to the
+  /// backend. A driver that does not implement [SocialSignInExtra] signs in
+  /// without them.
+  {{ sign_in_with_extra_override }}Future<Map<String, dynamic>> signInWithExtra(
+    String provider,
+    Map<String, Object> extra,
+  ) {
     _appleName = null;
 
     return _guard(() async {
-      final SocialAuthResult result = await SocialAuth.driver(provider).signIn();
+      final SocialDriver driver = SocialAuth.driver(provider);
+      final bool fieldsDropped =
+          extra.isNotEmpty && driver is! SocialSignInExtra;
+      assert(
+        !fieldsDropped,
+        'The $provider social driver must implement SocialSignInExtra to send '
+        'sign-up fields.',
+      );
+      if (fieldsDropped) {
+        Log.warning(
+          'The $provider social driver does not implement SocialSignInExtra; '
+          'it signs in without the sign-up fields.',
+        );
+      }
+
+      final SocialAuthResult result = await switch (driver) {
+        final SocialSignInExtra sender when extra.isNotEmpty =>
+          sender.signInWithExtra(extra),
+        _ => driver.signIn(),
+      };
       // A new Apple account never has 2FA, so a challenged sign-in is an
       // existing account whose name is already set.
       if (result is AppleSignInResult && !result.isTwoFactor) {

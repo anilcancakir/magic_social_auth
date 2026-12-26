@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_social_auth/src/contracts/social_driver.dart';
+import 'package:magic_social_auth/src/contracts/social_sign_in_extra.dart';
 import 'package:magic_social_auth/src/drivers/redirect_driver.dart';
 import 'package:magic_social_auth/src/facades/social_auth.dart';
 import 'package:magic_social_auth/src/models/social_auth_result.dart';
@@ -64,6 +65,14 @@ void main() {
 
     expect(SocialAuth.driver('apple'), isA<RedirectDriver>());
     expect(SocialAuth.supports('apple'), isTrue);
+  });
+
+  test('a driver written against 2.0.1 is still called', () async {
+    manager.extend('mock', (config) => MockDriver(config));
+
+    await SocialAuth.driver('mock').signIn();
+
+    expect(SocialAuth.driver('mock'), isNot(isA<SocialSignInExtra>()));
   });
 
   test('supports is false for an unknown provider', () {

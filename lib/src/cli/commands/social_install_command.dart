@@ -92,6 +92,42 @@ class SocialInstallCommand extends DowelInstallCommand {
     return RegExp('^\\s+$package\\s*:', multiLine: true).hasMatch(pubspec);
   }
 
+  /// Whether the magic_starter that the app at [root] resolved has
+  /// `MagicStarterSocialSignInExtra`, the contract 2.10.0 added.
+  ///
+  /// Reads `pubspec.lock`, which a pub workspace keeps above its members. False
+  /// when it cannot tell: a bridge without the contract compiles on every
+  /// version, one with it only from 2.10.0.
+  static bool starterTakesExtra(String root) {
+    Directory directory = Directory(root).absolute;
+    final File pubspec = File('${directory.path}/pubspec.yaml');
+    final bool inWorkspace =
+        pubspec.existsSync() &&
+        RegExp(
+          r'^resolution:\s*workspace',
+          multiLine: true,
+        ).hasMatch(pubspec.readAsStringSync());
+
+    File lock = File('${directory.path}/pubspec.lock');
+    while (inWorkspace &&
+        !lock.existsSync() &&
+        directory.parent.path != directory.path) {
+      directory = directory.parent;
+      lock = File('${directory.path}/pubspec.lock');
+    }
+    if (!lock.existsSync()) return false;
+
+    final RegExpMatch? version = RegExp(
+      r'^  magic_starter:\n(?:    .*\n)*?    version: "(\d+)\.(\d+)',
+      multiLine: true,
+    ).firstMatch(lock.readAsStringSync().replaceAll('\r\n', '\n'));
+    if (version == null) return false;
+
+    final int major = int.parse(version.group(1)!);
+
+    return major > 2 || (major == 2 && int.parse(version.group(2)!) >= 10);
+  }
+
   @override
   String get signature =>
       'social:install $baseFlags'
@@ -447,10 +483,23 @@ class _InstallPlan {
       return;
     }
 
+    final bool takesExtra = SocialInstallCommand.starterTakesExtra(
+      context.projectRoot,
+    );
+
     installer
         .writeFile(
           targetPath: SocialInstallCommand.bridgePath,
-          content: _render('social_auth_starter_service_provider'),
+          content: _render(
+            'social_auth_starter_service_provider',
+            <String, String>{
+              'bridge_contracts': takesExtra
+                  ? '\n    implements MagicStarterSocialAuth, '
+                        'MagicStarterSocialSignInExtra'
+                  : ' implements MagicStarterSocialAuth',
+              'sign_in_with_extra_override': takesExtra ? '@override\n  ' : '',
+            },
+          ),
         )
         .injectProvider(
           SocialInstallCommand.bridgeProvider,

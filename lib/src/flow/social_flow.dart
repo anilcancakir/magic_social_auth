@@ -28,7 +28,8 @@ enum SocialIntent {
 /// the backend, [browse] waits for the callback carrying a one-time code, and
 /// that code plus the PKCE verifier is traded for the outcome. [signIn],
 /// [connect] and [confirm] do all of it. The native token endpoint (Google and
-/// Apple SDKs): [token] posts the provider's ID token.
+/// Apple SDKs): [token] posts the provider's ID token. [signInWithExtra] and
+/// [tokenWithExtra] are the sign-ins that carry the app's own sign-up fields.
 ///
 /// Every flow mints a new [Pkce] pair and a new link ticket; nothing is cached
 /// or persisted, so a retry is always a fresh flow. Requests go through magic's
@@ -63,6 +64,27 @@ class SocialFlow {
   /// for a refusal (`social_email_taken`, `flow_expired`, ...).
   Future<SocialAuthResult> signIn(String provider) {
     return authorize(provider, Pkce.generate());
+  }
+
+  /// [signIn] with the app's own sign-up fields on the code exchange; with an
+  /// empty [extra] it is [signIn].
+  ///
+  /// The backend has created a new account in the provider's callback before
+  /// the exchange arrives, so [extra] reaches a request that follows the
+  /// account, never the one that creates it. It is not put in the redirect URL,
+  /// which lands in browser history and server logs. The package's own keys are
+  /// dropped from it.
+  ///
+  /// With a non-empty [extra], [authorize] and [exchange] are not called. On
+  /// the web the popup opens in the same synchronous run as this call, as with
+  /// [signIn].
+  Future<SocialAuthResult> signInWithExtra(
+    String provider,
+    Map<String, Object> extra,
+  ) {
+    if (extra.isEmpty) return signIn(provider);
+
+    return _authorize(provider, Pkce.generate(), extra: extra);
   }
 
   /// Links [provider] to the signed-in account.
@@ -103,6 +125,16 @@ class SocialFlow {
     Pkce pkce, {
     String? ticket,
     bool confirm = false,
+  }) {
+    return _authorize(provider, pkce, ticket: ticket, confirm: confirm);
+  }
+
+  Future<SocialAuthResult> _authorize(
+    String provider,
+    Pkce pkce, {
+    String? ticket,
+    bool confirm = false,
+    Map<String, Object> extra = const {},
   }) async {
     // 1. A mobile sheet is modal, so a second start is a double tap; the web
     //    lets a new click supersede a popup that may have been closed silently.
@@ -151,7 +183,7 @@ class SocialFlow {
       final String code = _codeFrom(callback);
 
       return ticket == null && !confirm
-          ? await _exchange(code, pkce.verifier, signingIn: true)
+          ? await _exchange(code, pkce.verifier, signingIn: true, extra: extra)
           : await exchange(code, pkce.verifier);
     } finally {
       _slot.release(flow);
@@ -287,6 +319,39 @@ class SocialFlow {
     );
   }
 
+  /// [token] for a sign-in that carries the app's own sign-up fields; with an
+  /// empty [extra] it is [token].
+  ///
+  /// This is the request that creates a new account, so the backend can read
+  /// [extra] while it does. The package's own keys are dropped from it, also
+  /// those this request does not send. A connect and a confirm have no [extra].
+  Future<SocialAuthResult> tokenWithExtra(
+    String provider,
+    Map<String, Object> extra, {
+    required String idToken,
+    Nonce? nonce,
+    String? authorizationCode,
+  }) async {
+    if (extra.isEmpty) {
+      return token(
+        provider,
+        idToken: idToken,
+        nonce: nonce,
+        authorizationCode: authorizationCode,
+      );
+    }
+
+    return SocialAuthResult.fromJson(
+      await _post('/auth/social/$provider/token', {
+        ..._appFields(extra),
+        'id_token': idToken,
+        'nonce': ?nonce?.raw,
+        'authorization_code': ?authorizationCode,
+        'intent': SocialIntent.signIn.value,
+      }, signingIn: true),
+    );
+  }
+
   /// The browser call, separated so tests can stand in for the platform.
   @visibleForTesting
   Future<String> authenticate({
@@ -332,6 +397,25 @@ class SocialFlow {
         throw _unsupportedPlatform();
     }
   }
+
+  /// The keys the package writes on a token post or an exchange. The backend
+  /// reads each one, so an app field never takes its place, not even on a
+  /// request that leaves it out (a nonce is prohibited for Google).
+  static const Set<String> _packageKeys = {
+    'id_token',
+    'nonce',
+    'authorization_code',
+    'intent',
+    'code',
+    'code_verifier',
+    'password',
+    'confirmation_token',
+  };
+
+  Map<String, Object> _appFields(Map<String, Object> extra) => {
+    for (final MapEntry<String, Object> field in extra.entries)
+      if (!_packageKeys.contains(field.key)) field.key: field.value,
+  };
 
   static const Set<SocialPlatform> _browserPlatforms = {
     SocialPlatform.ios,
@@ -389,9 +473,11 @@ class SocialFlow {
     String code,
     String verifier, {
     required bool signingIn,
+    Map<String, Object> extra = const {},
   }) async {
     return SocialAuthResult.fromJson(
       await _post('/auth/social/exchange', {
+        ..._appFields(extra),
         'code': code,
         'code_verifier': verifier,
       }, signingIn: signingIn),

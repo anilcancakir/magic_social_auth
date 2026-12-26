@@ -169,8 +169,17 @@ const String _manifestWithHostWideAppLink =
 /// plugin lists, an Info.plist, split Debug/Release entitlements wired through
 /// a pbxproj, an Android manifest with a host-wide App Link on
 /// `app.example.com`, and `web/`. [withStarter] adds `magic_starter` to the
-/// pubspec dependencies.
-void seedSocialProject(Directory root, {bool withStarter = true}) {
+/// pubspec dependencies, resolved to [starterVersion] in `pubspec.lock`; a null
+/// version writes no lock file.
+void seedSocialProject(
+  Directory root, {
+  bool withStarter = true,
+  String? starterVersion = '2.10.0',
+}) {
+  if (withStarter && starterVersion != null) {
+    _write(root, 'pubspec.lock', starterLock(starterVersion));
+  }
+
   _write(root, 'pubspec.yaml', '''
 name: test_app
 
@@ -221,6 +230,25 @@ void main() async {
   _write(root, 'web/index.html', '<html><head></head><body></body></html>\n');
 }
 
+/// A `pubspec.lock` that resolves magic_starter to [version].
+String starterLock(String version) =>
+    '''
+packages:
+  magic:
+    dependency: "direct main"
+    source: hosted
+    version: "1.19.0"
+  magic_starter:
+    dependency: "direct main"
+    description:
+      name: magic_starter
+      url: "https://pub.dev"
+    source: hosted
+    version: "$version"
+sdks:
+  dart: ">=3.13.0 <4.0.0"
+''';
+
 /// Content hash of every file under [root] except the install record, whose
 /// timestamp moves on every run.
 String snapshot(Directory root) {
@@ -262,7 +290,12 @@ const List<String> _contractMembers = <String>[
   'beginConnect',
   'confirm',
   'signOut',
+  'signInWithExtra',
 ];
+
+/// The declaration of the bridge class from magic_starter 2.10.0 on.
+const String _extraContract =
+    'implements MagicStarterSocialAuth, MagicStarterSocialSignInExtra';
 
 void main() {
   group('SocialInstallCommand', () {
@@ -704,6 +737,74 @@ void main() {
             reason: '$member has no @override in the bridge',
           );
         }
+        expect(bridge, contains(_extraContract));
+        expect(bridge, isNot(contains('{{')));
+      });
+
+      Future<String> publish(Directory root) async {
+        expect((await runInstall(root, fullInstallFlags)).exitCode, 0);
+
+        return read(
+          root,
+          'lib/app/providers/social_auth_starter_service_provider.dart',
+        );
+      }
+
+      for (final MapEntry<String, String?> old in <String, String?>{
+        'magic_starter 2.9.0': '2.9.0',
+        'magic_starter 1.0.0': '1.0.0',
+        'a magic_starter pubspec.lock does not resolve': null,
+      }.entries) {
+        test('leaves the sign-up contract out for ${old.key}', () async {
+          seedSocialProject(tempDir, starterVersion: old.value);
+
+          final String bridge = await publish(tempDir);
+
+          expect(bridge, isNot(contains(_extraContract)));
+          expect(
+            bridge,
+            contains('class AppSocialAuth implements MagicStarterSocialAuth {'),
+          );
+          expect(
+            bridge,
+            isNot(
+              contains(
+                RegExp(r'@override\s+Future<[^@{;]*?\bsignInWithExtra\('),
+              ),
+            ),
+          );
+          expect(bridge, isNot(contains('{{')));
+        });
+      }
+
+      test('reads the lock of a later major, with CRLF line ends', () async {
+        seedSocialProject(tempDir);
+        _write(
+          tempDir,
+          'pubspec.lock',
+          starterLock('3.0.0').replaceAll('\n', '\r\n'),
+        );
+
+        expect(await publish(tempDir), contains(_extraContract));
+      });
+
+      test('reads the lock at the root of a pub workspace', () async {
+        final Directory app = Directory('${tempDir.path}/apps/app');
+        seedSocialProject(app, starterVersion: null);
+        File(
+          '${app.path}/pubspec.yaml',
+        ).writeAsStringSync('resolution: workspace\n', mode: FileMode.append);
+        _write(tempDir, 'pubspec.lock', starterLock('2.10.0'));
+
+        expect(await publish(app), contains(_extraContract));
+      });
+
+      test('ignores a lock above an app outside a workspace', () async {
+        final Directory app = Directory('${tempDir.path}/app');
+        seedSocialProject(app, starterVersion: null);
+        _write(tempDir, 'pubspec.lock', starterLock('2.10.0'));
+
+        expect(await publish(app), isNot(contains(_extraContract)));
       });
     });
   });
