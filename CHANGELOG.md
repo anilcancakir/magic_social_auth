@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
 ### Added
 
 - **A social sign-in can send the app's own sign-up fields, such as a referral code.** `SocialSignInExtra.signInWithExtra(extra)`, implemented by `GoogleDriver`, `AppleDriver` and `RedirectDriver`, with `SocialFlow.signInWithExtra` and `SocialFlow.tokenWithExtra` under it. Which request carries the fields depends on the flow: a native sheet sends them on the ID token post, the request that creates a new account; the browser flow sends them on the code exchange, and by then the backend has already created a new account in the provider's callback. They are never put in the redirect URL, the package's own keys are dropped from them, and a connect or a confirm takes none. Without fields nothing changes. With them, a `SocialFlow` subclass that overrides `token` or `authorize`, or a driver subclass that overrides `signIn`, does not see that sign-in through the override. (`lib/src/contracts/social_sign_in_extra.dart`, `lib/src/flow/social_flow.dart`, `lib/src/drivers/`) [#47](https://github.com/anilcancakir/magic_social_auth/issues/47)
