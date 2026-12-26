@@ -748,6 +748,22 @@ void main() {
 
       expect(flow.seen, ['signIn', 'authorize', 'redirectUrl', 'browse']);
     });
+
+    test('leave a 2.0.1 subclass its members on connect and confirm', () async {
+      answers['/user/social-accounts/link-ticket'] = Http.response({
+        'data': {'ticket': 't'},
+      });
+      final _AppFlow flow = _AppFlow()
+        ..callbackFor = (_) => 'https://app.example.com/auth/social?code=c';
+
+      await flow.connect('github', null);
+      await flow.confirm('github');
+
+      expect(
+        flow.seen,
+        containsAll(<String>['connect', 'linkTicket', 'confirm', 'exchange']),
+      );
+    });
   });
 
   group('token', () {
@@ -837,6 +853,41 @@ class _AppFlow extends _ScriptedFlow {
     seen.add('authorize');
 
     return super.authorize(provider, pkce, ticket: ticket, confirm: confirm);
+  }
+
+  @override
+  Future<SocialAuthResult> connect(
+    String provider,
+    Map<String, String>? proof,
+  ) {
+    seen.add('connect');
+
+    return super.connect(provider, proof);
+  }
+
+  @override
+  Future<SocialAuthResult> confirm(String provider) {
+    seen.add('confirm');
+
+    return super.confirm(provider);
+  }
+
+  @override
+  Future<String> linkTicket(
+    String provider,
+    String challenge,
+    Map<String, String>? proof,
+  ) {
+    seen.add('linkTicket');
+
+    return super.linkTicket(provider, challenge, proof);
+  }
+
+  @override
+  Future<SocialAuthResult> exchange(String code, String verifier) {
+    seen.add('exchange');
+
+    return super.exchange(code, verifier);
   }
 
   @override

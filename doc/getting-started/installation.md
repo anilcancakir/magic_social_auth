@@ -124,7 +124,7 @@ Without `lib/config/social_auth.dart` the doctor reports only the Config section
 <a name="sign-up-fields-in-an-earlier-bridge"></a>
 ## Sign-Up Fields in an Earlier Bridge
 
-A bridge published by an earlier version of this package, or while the app was on a `magic_starter` older than 2.10.0, does not receive the starter's [sign-up fields](../basics/flows.md#sign-up-fields). Running `social:install` again with your flags publishes the current one. In a bridge you edited by hand, add the second interface,
+A bridge published by an earlier version of this package, or while the app was on a `magic_starter` older than 2.10.0, does not receive the starter's [sign-up fields](../basics/flows.md#sign-up-fields). Running `social:install` again with your flags publishes the current one. It publishes nothing when you have edited any file it wrote, such as the config or `web/auth.html`, unless you pass `--force`, which rewrites them all from the templates. In a bridge you edited by hand, or to keep your edits, add the second interface,
 
 ```dart
 class AppSocialAuth
@@ -148,7 +148,9 @@ Future<Map<String, dynamic>> signInWithExtra(
 
   return _guard(() async {
     final SocialDriver driver = SocialAuth.driver(provider);
-    if (extra.isNotEmpty && driver is! SocialSignInExtra) {
+    final bool fieldsDropped = extra.isNotEmpty && driver is! SocialSignInExtra;
+    assert(!fieldsDropped, 'The $provider driver cannot send sign-up fields.');
+    if (fieldsDropped) {
       Log.warning('The $provider social driver cannot send sign-up fields.');
     }
 

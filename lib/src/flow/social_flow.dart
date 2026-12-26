@@ -75,8 +75,7 @@ class SocialFlow {
   /// which lands in browser history and server logs. The package's own keys are
   /// dropped from it.
   ///
-  /// With a non-empty [extra], [authorize] and [exchange] are not called. On
-  /// the web the popup opens in the same synchronous run as this call, as with
+  /// With a non-empty [extra], [authorize] is not called. On the web the popup opens in the same synchronous run as this call, as with
   /// [signIn].
   Future<SocialAuthResult> signInWithExtra(
     String provider,

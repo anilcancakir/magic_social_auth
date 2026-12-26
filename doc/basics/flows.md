@@ -114,7 +114,7 @@ Which request carries the fields decides what the backend can do with them:
 
 The fields never go into the redirect URL, which lands in browser history and server logs. The package's own keys (`id_token`, `nonce`, `authorization_code`, `intent`, `code`, `code_verifier`, `password`, `confirmation_token`) are dropped from them. `connect` and `confirm` take none, and with an empty map `signInWithExtra` is `signIn`. On the web the popup opens in the same synchronous run, so call it straight from the tap handler.
 
-With fields, the sign-in runs through `SocialFlow.signInWithExtra` or `SocialFlow.tokenWithExtra`. A `SocialFlow` subclass that overrides `authorize`, `exchange` or `token`, or a driver subclass that overrides `signIn`, is not reached through that override.
+With fields, the sign-in runs through `SocialFlow.signInWithExtra` or `SocialFlow.tokenWithExtra`. A `SocialFlow` subclass that overrides `authorize` or `token`, or a driver subclass that overrides `signIn`, is not reached through that override.
 
 In a `magic_starter` app (2.10.0 or newer) pass the fields to the starter; the published bridge hands them to the driver:
 
@@ -124,6 +124,8 @@ MagicStarterAuthController.instance.doSocialSignIn(
   extra: {'referral_code': code},
 );
 ```
+
+The starter's stock login and register views send no fields. A view of the app's own passes them from `MagicStarterSocialButtons`, with `onSelected: (provider) => controller.doSocialSignIn(provider, extra: {...})`.
 
 <a name="connecting-a-provider"></a>
 ## Connecting a Provider
