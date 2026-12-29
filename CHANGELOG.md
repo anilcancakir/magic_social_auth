@@ -4,12 +4,12 @@
 
 ### Added
 
-- **A refused sign-in carries what the backend sent with the refusal.** `SocialAuthException.data` holds the `data` object of the refusal's body and is `null` when there is none; `toString()` leaves it out, because it can hold a secret. With the `social-link-confirmation` feature of `magic-starter-laravel` 1.17.0, a sign-in that meets an address with an account answers `social_link_confirmation_required`, and `data` has the `handle` that takes the session once the mailed link is opened. (`lib/src/exceptions/social_auth_exception.dart`, `doc/basics/flows.md`)
+- **A refused sign-in carries what the backend sent with the refusal.** `SocialAuthException.data` holds the `data` object of the refusal's body and is `null` when there is none; `toString()` leaves it out, because it can hold a secret. With the `social-link-confirmation` feature of `magic-starter-laravel` 1.17.0, a sign-in that meets an address with an account answers `social_link_confirmation_required`, and `data` has the `handle` that takes the session once the mailed link is confirmed. (`lib/src/exceptions/social_auth_exception.dart`, `doc/basics/flows.md`)
 - **The published `magic_starter` bridge hands that data to the starter.** `social:install` writes it when `pubspec.lock` resolves `magic_starter` 2.14.0 or newer. A bridge published earlier keeps working without it: `social:doctor` points it out as a hint, and the installation page shows the line to add. (`assets/stubs/install/`, `lib/src/cli/`)
 
 ### Changed
 
-- **A browser sign-in whose callback carries both `error` and `code` exchanges the code.** The exchange answers the refusal in full, and that is what `signIn` throws; before, only the `error` was read. A callback with an `error` alone, a connect and a confirm behave as before. (`lib/src/flow/social_flow.dart`)
+- **A browser sign-in whose callback carries both `error` and `code` exchanges the code.** The exchange answers the refusal in full, and that is what `signIn` throws; before, only the `error` was read. An exchange that fails without a code of its own leaves the `error` standing. A callback with an `error` alone, a connect and a confirm behave as before. (`lib/src/flow/social_flow.dart`)
 
 ## [2.1.0] - 2026-12-26
 

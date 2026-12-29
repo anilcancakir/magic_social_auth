@@ -613,7 +613,8 @@ class _Inspection {
             'MagicStarterSocialSignInExtra (signInWithExtra), so magic_starter '
             'sign-up fields are dropped on a social sign-in. See the '
             'installation docs.',
-      if (!RegExp(r'\bdata: \w+\.data\b').hasMatch(bridge) &&
+      if (!RegExp(r'MagicStarterSocialException\([^;]*\bdata:')
+              .hasMatch(bridge) &&
           SocialInstallCommand.starterTakesRefusalData(root))
         '${SocialInstallCommand.bridgePath} does not hand '
             'SocialAuthException.data to MagicStarterSocialException, so '

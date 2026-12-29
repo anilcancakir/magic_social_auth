@@ -218,6 +218,25 @@ void main() {
         );
       });
 
+      test('keeps the error when the exchange fails without a code', () async {
+        answers['/auth/social/exchange'] = Http.response({
+          'message': 'Server Error',
+        }, 500);
+        final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.ios)
+          ..callbackFor = (_) => callback;
+
+        await expectLater(
+          flow.signIn('google'),
+          throwsA(
+            isA<SocialAuthException>().having(
+              (e) => e.code,
+              'code',
+              _confirmationRequired,
+            ),
+          ),
+        );
+      });
+
       test('exchanges nothing for a confirm', () async {
         final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.ios)
           ..callbackFor = (_) => callback;
