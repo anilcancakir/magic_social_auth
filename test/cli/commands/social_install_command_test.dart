@@ -777,6 +777,36 @@ void main() {
         });
       }
 
+      test(
+        'hands the data of a refusal on from magic_starter 2.14.0',
+        () async {
+          seedSocialProject(tempDir, starterVersion: '2.14.0');
+
+          final String bridge = await publish(tempDir);
+
+          expect(bridge, contains('data: error.data,'));
+          expect(bridge, isNot(contains('{{')));
+        },
+      );
+
+      test(
+        'leaves the data of a refusal out for magic_starter 2.13.0',
+        () async {
+          seedSocialProject(tempDir, starterVersion: '2.13.0');
+
+          final String bridge = await publish(tempDir);
+
+          expect(bridge, isNot(contains('error.data')));
+          expect(
+            bridge,
+            contains(
+              'MagicStarterSocialException(code: error.code, '
+              'message: error.message);',
+            ),
+          );
+        },
+      );
+
       test('reads the lock of a later major, with CRLF line ends', () async {
         seedSocialProject(tempDir);
         _write(

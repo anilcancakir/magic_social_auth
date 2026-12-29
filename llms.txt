@@ -54,7 +54,7 @@ Future<void> signInWith(String provider) async {
 - `SocialAuthResult`: `token`, `user`, `isTwoFactor`, `twoFactorToken`, `deletionCancelled`, `connectedProvider`, `confirmationToken`.
 - `SocialFlow`, `Pkce`, `Nonce`, `WebFlowSlot`: the wire protocol the drivers compose. Every flow mints a new `Pkce`; nothing is persisted. A sign-in goes through `Http.withoutSession`, so a refused attempt leaves an open (guest) session as it was; a connect and a confirm send the bearer, and so does `exchange` called directly.
 - `SocialAuthButtons(onPressed, loadingProvider, mode, labelBuilder, className, buttonClassName)`: one button per enabled, supported provider; `onPressed(provider)` runs synchronously from the tap. Needs a `WindTheme` above it.
-- Exceptions: `SocialAuthException(message, code, statusCode)`, `SocialAuthCancelledException(superseded)`, `UnsupportedPlatformException`, `ProviderNotConfiguredException`.
+- Exceptions: `SocialAuthException(message, code, statusCode, data)`, `SocialAuthCancelledException(superseded)`, `UnsupportedPlatformException`, `ProviderNotConfiguredException`.
 - Config (`lib/config/social_auth.dart`): `social_auth.providers.<name>.enabled`, `google.ios_client_id`, `google.server_client_id`, `social_auth.callback.ios` (a custom scheme URL), `social_auth.callback.android` (an https App Link); UI keys `label`, `icon_svg`, `icon_class`, `order`. Owned by magic: `network.drivers.api.base_url`.
 - `MagicSocialAuthDowelProvider` (`package:magic_social_auth/cli.dart`): contributes `social:install` and `social:doctor`.
 

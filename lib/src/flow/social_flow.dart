@@ -179,9 +179,25 @@ class SocialFlow {
         throw const SocialAuthCancelledException(superseded: true);
       }
 
+      final bool signingIn = ticket == null && !confirm;
+      final String? error = callback.queryParameters['error'];
+      final String? refusal = callback.queryParameters['code'];
+
+      // 4. A refused sign-in with a code has more to say than a URL may carry.
+      //    The exchange answers that refusal, so it throws; the error stands
+      //    should it ever not, or fail with no code of its own (no connection,
+      //    a 5xx), since the callback already named the reason.
+      if (signingIn && error != null && refusal != null && refusal.isNotEmpty) {
+        try {
+          await _exchange(refusal, pkce.verifier, signingIn: true);
+        } on SocialAuthException catch (failure) {
+          if (failure.code != null) rethrow;
+        }
+      }
+
       final String code = _codeFrom(callback);
 
-      return ticket == null && !confirm
+      return signingIn
           ? await _exchange(code, pkce.verifier, signingIn: true, extra: extra)
           : await exchange(code, pkce.verifier);
     } finally {
@@ -218,7 +234,7 @@ class SocialFlow {
   }
 
   /// Opens [url] in the system browser and returns the callback URL it lands
-  /// on, carrying either a `code` or an `error`.
+  /// on, carrying a `code`, an `error`, or both.
   ///
   /// [ephemeral] asks iOS for a session that shares no cookies; Android never
   /// gets one, since its ephemeral mode drops the Auth Tab for a Custom Tab

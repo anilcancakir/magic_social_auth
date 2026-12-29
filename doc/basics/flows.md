@@ -34,7 +34,7 @@ Google (iOS, Android) and Apple (iOS) already hold an ID token after their nativ
 GitHub and Microsoft everywhere, Apple on Android and the web, Google on the web. Three steps, hosted by the backend:
 
 1. **Redirect.** The app mints a PKCE pair and opens `GET <base_url>/auth/social/{provider}/redirect?platform=<ios|android|web>&challenge=<challenge>` in the system browser. A connect adds `ticket=<link ticket>`; a confirm adds `intent=confirm`.
-2. **Callback.** The provider sends the browser to the backend's fixed callback, which sends it on to the app: `myapp://auth/social?code=...` on iOS, `https://auth.example.com/auth/social?code=...` on Android, the app's `auth.html` on the web. A refusal arrives as `?error=<code>`. No token is ever placed in a URL.
+2. **Callback.** The provider sends the browser to the backend's fixed callback, which sends it on to the app: `myapp://auth/social?code=...` on iOS, `https://auth.example.com/auth/social?code=...` on Android, the app's `auth.html` on the web. A refusal arrives as `?error=<code>`; a refused sign-in may add `&code=...`, whose exchange answers the refusal in full. No token is ever placed in a URL.
 3. **Exchange.** The app posts `{code, code_verifier}` to `POST auth/social/exchange`. The code is single use, bound to the PKCE challenge, and worthless without the verifier.
 
 On iOS the browser is a web authentication session; on Android an Auth Tab with `httpsHost` and `httpsPath` from `callback.android`; on the web a popup.
@@ -214,7 +214,7 @@ The bridge `social:install` publishes does this for `magic_starter` apps, listen
 | Exception | Meaning |
 |:----------|:--------|
 | `SocialAuthCancelledException` | The user closed the sheet, or another flow took the browser (`superseded` is `true`; the newer flow reports the outcome, so stay quiet). On Android an Auth Tab whose App Link verification failed also reports this, so the message invites a retry. |
-| `SocialAuthException` | A backend refusal. `code` is the backend's machine code (or the `error` a browser callback carried), `statusCode` the HTTP status, `message` a translated sentence. A failure of the SDK or the browser carries the code `sdk_error`. |
+| `SocialAuthException` | A backend refusal. `code` is the backend's machine code (or the `error` a browser callback carried), `statusCode` the HTTP status, `message` a translated sentence, `data` what the backend sent with the refusal, if anything. A failure of the SDK or the browser carries the code `sdk_error`. |
 | `UnsupportedPlatformException` | The browser flow does not run on this platform. |
 | `ProviderNotConfiguredException` | The provider has `enabled: false` in `social_auth.providers`. |
 
@@ -223,6 +223,8 @@ Switch on `code`, never on `message`. The codes the backend sends:
 | Code | Meaning |
 |:-----|:--------|
 | `social_email_taken` | An account with this email exists. The owner signs in and connects the provider from their profile. |
+| `social_link_confirmation_required` | The backend mailed the address a link to confirm (its `social-link-confirmation` feature). `data` has `handle`, `email`, `expires_at` and `retry_after`; poll `POST auth/social-link/session` with the handle: 409 `social_link_unconfirmed` until the person confirms on the page the link opens, then the answer of any sign-in, a two-factor challenge included. 422 `social_link_handle_invalid` means start over. Keep the handle like a token: never in a URL or a log. |
+| `social_email_unverified` | The provider did not vouch for the address, so the backend neither links the account nor creates one. |
 | `social_account_taken` | The provider account is linked to another user, or the caller already holds another account of that provider. |
 | `last_login_method` | The last sign-in method of a password-less account cannot be removed. |
 | `provider_not_supported` | Unknown provider, or not on the backend allowlist. |

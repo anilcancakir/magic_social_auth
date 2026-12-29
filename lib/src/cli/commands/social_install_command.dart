@@ -95,10 +95,20 @@ class SocialInstallCommand extends DowelInstallCommand {
   /// Whether the magic_starter that the app at [root] resolved has
   /// `MagicStarterSocialSignInExtra`, the contract 2.10.0 added.
   ///
-  /// Reads `pubspec.lock`, which a pub workspace keeps above its members. False
-  /// when it cannot tell: a bridge without the contract compiles on every
+  /// False when it cannot tell: a bridge without the contract compiles on every
   /// version, one with it only from 2.10.0.
-  static bool starterTakesExtra(String root) {
+  static bool starterTakesExtra(String root) => _starterIsAtLeast(root, 10);
+
+  /// Whether the magic_starter that the app at [root] resolved has
+  /// `MagicStarterSocialException.data`, which 2.14.0 added. False when it
+  /// cannot tell, as [starterTakesExtra].
+  static bool starterTakesRefusalData(String root) =>
+      _starterIsAtLeast(root, 14);
+
+  /// Whether the app at [root] resolved magic_starter 2.[minor] or newer.
+  ///
+  /// Reads `pubspec.lock`, which a pub workspace keeps above its members.
+  static bool _starterIsAtLeast(String root, int minor) {
     Directory directory = Directory(root).absolute;
     final File pubspec = File('${directory.path}/pubspec.yaml');
     final bool inWorkspace =
@@ -125,7 +135,7 @@ class SocialInstallCommand extends DowelInstallCommand {
 
     final int major = int.parse(version.group(1)!);
 
-    return major > 2 || (major == 2 && int.parse(version.group(2)!) >= 10);
+    return major > 2 || (major == 2 && int.parse(version.group(2)!) >= minor);
   }
 
   @override
@@ -498,6 +508,14 @@ class _InstallPlan {
                         'MagicStarterSocialSignInExtra'
                   : ' implements MagicStarterSocialAuth',
               'sign_in_with_extra_override': takesExtra ? '@override\n  ' : '',
+              'refusal_arguments':
+                  SocialInstallCommand.starterTakesRefusalData(
+                    context.projectRoot,
+                  )
+                  ? '\n        code: error.code,\n'
+                        '        message: error.message,\n'
+                        '        data: error.data,\n      '
+                  : 'code: error.code, message: error.message',
             },
           ),
         )

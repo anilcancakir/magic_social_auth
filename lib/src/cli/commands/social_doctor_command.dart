@@ -598,22 +598,28 @@ class _Inspection {
     ];
   }
 
-  /// A bridge published before this package sent sign-up fields, or against a
-  /// magic_starter older than 2.10.0, keeps working but never receives them.
+  /// A bridge published by an earlier version of this package, or against an
+  /// older magic_starter, keeps working without what the starter learned since:
+  /// sign-up fields in 2.10.0, the data of a refusal in 2.14.0.
   List<String> bridgeHints() {
     final String? bridge = _read(SocialInstallCommand.bridgePath)
         ?.replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
-    if (bridge == null ||
-        bridge.contains('MagicStarterSocialSignInExtra') ||
-        !SocialInstallCommand.starterTakesExtra(root)) {
-      return const <String>[];
-    }
+    if (bridge == null) return const <String>[];
 
     return <String>[
-      '${SocialInstallCommand.bridgePath} does not implement '
-          'MagicStarterSocialSignInExtra (signInWithExtra), so magic_starter '
-          'sign-up fields are dropped on a social sign-in. See the installation '
-          'docs.',
+      if (!bridge.contains('MagicStarterSocialSignInExtra') &&
+          SocialInstallCommand.starterTakesExtra(root))
+        '${SocialInstallCommand.bridgePath} does not implement '
+            'MagicStarterSocialSignInExtra (signInWithExtra), so magic_starter '
+            'sign-up fields are dropped on a social sign-in. See the '
+            'installation docs.',
+      if (!RegExp(r'MagicStarterSocialException\([^;]*\bdata:')
+              .hasMatch(bridge) &&
+          SocialInstallCommand.starterTakesRefusalData(root))
+        '${SocialInstallCommand.bridgePath} does not hand '
+            'SocialAuthException.data to MagicStarterSocialException, so '
+            'magic_starter cannot wait for a mailed link confirmation. See the '
+            'installation docs.',
     ];
   }
 

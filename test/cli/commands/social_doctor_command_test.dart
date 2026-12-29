@@ -125,6 +125,21 @@ void main() {
         expect(run.output, contains('All checks passed'));
       });
 
+      test(
+        'names the data of a refusal too, once the app has 2.14.0',
+        () async {
+          await installedOnOldStarter();
+          File('${tempDir.path}/pubspec.lock')
+              .writeAsStringSync(starterLock('2.14.0'));
+
+          final run = await _runDoctor(tempDir);
+
+          expect(run.exitCode, 0, reason: run.output);
+          expect(run.output, contains('signInWithExtra'));
+          expect(run.output, contains('SocialAuthException.data'));
+        },
+      );
+
       test('says nothing below 2.10.0', () async {
         await installedOnOldStarter();
 
