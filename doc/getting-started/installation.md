@@ -117,7 +117,7 @@ Every way of getting the native half wrong is silent: a sign-in sheet that close
 | iOS | `Info.plist` has `GIDClientID`, `GIDServerClientID` and the reversed client id URL scheme; Sign in with Apple is in every entitlements file the app target signs with; Apple is not disabled while another provider is enabled (App Store guideline 4.8 asks an iOS app that offers another third-party sign-in to offer Sign in with Apple too). |
 | Android | The `CallbackActivity` is declared with `exported="true"`, `taskAffinity=""` and an `autoVerify` https filter for the callback; no other activity's App Link filter overlaps the callback. |
 | Web | `web/auth.html` exists and posts the `flutter-web-auth-2` message back to the app. |
-| magic_starter bridge | Only when `magic_starter` is a dependency: the bridge file exists and `SocialAuthStarterServiceProvider` is registered in `lib/config/app.dart`. A hint, which does not change the exit code, when `magic_starter` is 2.10.0 or newer and the bridge does not implement `MagicStarterSocialSignInExtra`. |
+| magic_starter bridge | Only when `magic_starter` is a dependency: the bridge file exists and `SocialAuthStarterServiceProvider` is registered in `lib/config/app.dart`. A hint, which does not change the exit code, when `magic_starter` is 2.10.0 or newer and the bridge does not implement `MagicStarterSocialSignInExtra`, or when it is 2.14.0 or newer and the bridge does not hand on `SocialAuthException.data`. |
 
 Without `lib/config/social_auth.dart` the doctor reports only the Config section. It cannot prove that an Android App Link verifies (Google fetches `assetlinks.json` at install time) or that a provider console lists the callback; those stay a device and a console check.
 
@@ -166,6 +166,16 @@ Future<Map<String, dynamic>> signInWithExtra(
     return _signInBody(result);
   });
 }
+```
+
+From `magic_starter` 2.14.0 on, the starter waits for a [mailed link confirmation](../basics/flows.md#errors) when the bridge tells it what came with the refusal. In an earlier bridge add `data` to the last line of `_guard`:
+
+```dart
+throw MagicStarterSocialException(
+  code: error.code,
+  message: error.message,
+  data: error.data,
+);
 ```
 
 <a name="backend-environment"></a>

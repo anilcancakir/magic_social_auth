@@ -214,7 +214,7 @@ The bridge `social:install` publishes does this for `magic_starter` apps, listen
 | Exception | Meaning |
 |:----------|:--------|
 | `SocialAuthCancelledException` | The user closed the sheet, or another flow took the browser (`superseded` is `true`; the newer flow reports the outcome, so stay quiet). On Android an Auth Tab whose App Link verification failed also reports this, so the message invites a retry. |
-| `SocialAuthException` | A backend refusal. `code` is the backend's machine code (or the `error` a browser callback carried), `statusCode` the HTTP status, `message` a translated sentence. A failure of the SDK or the browser carries the code `sdk_error`. |
+| `SocialAuthException` | A backend refusal. `code` is the backend's machine code (or the `error` a browser callback carried), `statusCode` the HTTP status, `message` a translated sentence, `data` what the backend sent with the refusal, if anything. A failure of the SDK or the browser carries the code `sdk_error`. |
 | `UnsupportedPlatformException` | The browser flow does not run on this platform. |
 | `ProviderNotConfiguredException` | The provider has `enabled: false` in `social_auth.providers`. |
 
@@ -223,6 +223,7 @@ Switch on `code`, never on `message`. The codes the backend sends:
 | Code | Meaning |
 |:-----|:--------|
 | `social_email_taken` | An account with this email exists. The owner signs in and connects the provider from their profile. |
+| `social_link_confirmation_required` | The backend mailed the address a link to confirm (its `social-link-confirmation` feature). `data` has `handle`, `email`, `expires_at` and `retry_after`; trade the handle for the session with `POST auth/social-link/session` once the link is opened. Keep the handle like a token: never in a URL or a log. |
 | `social_account_taken` | The provider account is linked to another user, or the caller already holds another account of that provider. |
 | `last_login_method` | The last sign-in method of a password-less account cannot be removed. |
 | `provider_not_supported` | Unknown provider, or not on the backend allowlist. |

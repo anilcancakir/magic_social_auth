@@ -6,15 +6,21 @@ import 'package:magic/magic.dart' show MagicResponse;
 /// `flow_expired`, `step_up_required`, ...); switch on that, never on
 /// [message], which the backend translates.
 class SocialAuthException implements Exception {
-  const SocialAuthException(this.message, {this.code, this.statusCode});
+  const SocialAuthException(
+    this.message, {
+    this.code,
+    this.statusCode,
+    this.data,
+  });
 
-  /// Reads a refusal's `{message, code}` body.
+  /// Reads a refusal's `{message, code, data}` body.
   ///
   /// A response with no JSON body (a transport failure answers status 0) falls
   /// back to the transport's own message.
   factory SocialAuthException.fromResponse(MagicResponse response) {
     final Object? body = response.data;
     final Map<dynamic, dynamic> json = body is Map ? body : const {};
+    final Object? data = json['data'];
 
     return SocialAuthException(
       json['message'] as String? ??
@@ -22,6 +28,7 @@ class SocialAuthException implements Exception {
           'The request failed with status ${response.statusCode}.',
       code: json['code'] as String?,
       statusCode: response.statusCode,
+      data: data is Map ? Map<String, dynamic>.from(data) : null,
     );
   }
 
@@ -33,6 +40,13 @@ class SocialAuthException implements Exception {
 
   /// The HTTP status of a refused request; null when no request failed.
   final int? statusCode;
+
+  /// What the backend sent with the refusal, null when it sent nothing.
+  ///
+  /// `social_link_confirmation_required` carries the `handle` that takes the
+  /// session once the mailed link is opened. It is a secret like a token, so
+  /// [toString] leaves [data] out.
+  final Map<String, dynamic>? data;
 
   @override
   String toString() =>

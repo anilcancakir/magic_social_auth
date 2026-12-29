@@ -118,7 +118,7 @@ Failure modes:
 | Situation | What happens |
 |-----------|--------------|
 | The user closes the sheet or popup | `SocialAuthCancelledException`. `superseded` is `true` when another flow took the browser; stay quiet then. On Android a failed App Link verification and a misconfigured Google client report the same cancel. |
-| The backend refuses | `SocialAuthException` with the backend's `code` (`social_email_taken`, `flow_expired`, `step_up_required`, ...) and `statusCode`. |
+| The backend refuses | `SocialAuthException` with the backend's `code` (`social_email_taken`, `flow_expired`, `step_up_required`, ...), `statusCode` and the `data` it sent along. |
 | The SDK or the browser fails | `SocialAuthException` coded `sdk_error`; the detail goes to `Log.error`. |
 | Google has no `server_client_id` | `sdk_error`, and the logged message names the key. |
 | A flow needs `social_auth.callback.ios` or `.android` and it is empty | `SocialAuthException` that names the key. |

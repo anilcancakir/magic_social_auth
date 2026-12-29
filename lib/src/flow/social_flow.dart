@@ -179,9 +179,20 @@ class SocialFlow {
         throw const SocialAuthCancelledException(superseded: true);
       }
 
+      final bool signingIn = ticket == null && !confirm;
+      final String? error = callback.queryParameters['error'];
+      final String? refusal = callback.queryParameters['code'];
+
+      // 4. A refused sign-in with a code has more to say than a URL may carry.
+      //    The exchange answers that refusal, so it throws; the error stands
+      //    should it ever not.
+      if (signingIn && error != null && refusal != null && refusal.isNotEmpty) {
+        await _exchange(refusal, pkce.verifier, signingIn: true);
+      }
+
       final String code = _codeFrom(callback);
 
-      return ticket == null && !confirm
+      return signingIn
           ? await _exchange(code, pkce.verifier, signingIn: true, extra: extra)
           : await exchange(code, pkce.verifier);
     } finally {

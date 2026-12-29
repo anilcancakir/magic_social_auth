@@ -12,6 +12,8 @@ import 'package:magic_social_auth/src/flow/web_flow_slot.dart';
 import 'package:magic_social_auth/src/models/social_auth_result.dart';
 import 'package:magic_social_auth/src/models/social_platform.dart';
 
+const String _confirmationRequired = 'social_link_confirmation_required';
+
 void main() {
   late FakeNetworkDriver http;
   late FakeLogManager log;
@@ -166,6 +168,66 @@ void main() {
         ),
       );
       expect(sent(), isEmpty);
+    });
+
+    group('a callback with an error and a code', () {
+      const String callback =
+          'com.example.app://auth/social'
+          '?error=social_link_confirmation_required&code=Zk3';
+
+      test('throws the whole refusal the exchange answers', () async {
+        answers['/auth/social/exchange'] = Http.response({
+          'message': 'Open the link we mailed.',
+          'code': 'social_link_confirmation_required',
+          'data': {'handle': 'h1', 'email': 'jane@example.com'},
+        }, 409);
+        final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.ios)
+          ..callbackFor = (_) => callback;
+
+        await expectLater(
+          flow.signInWithExtra('google', {'referral_code': 'K7'}),
+          throwsA(
+            isA<SocialAuthException>()
+                .having((e) => e.code, 'code', _confirmationRequired)
+                .having((e) => e.data?['handle'], 'handle', 'h1'),
+          ),
+        );
+        final MagicRequest exchange = sent().single;
+        expect(exchange.data, {
+          'code': 'Zk3',
+          'code_verifier': (exchange.data as Map)['code_verifier'],
+        });
+      });
+
+      test('never signs in, whatever the exchange answers', () async {
+        answers['/auth/social/exchange'] = Http.response({
+          'data': {'token': '1|abc'},
+        });
+        final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.ios)
+          ..callbackFor = (_) => callback;
+
+        await expectLater(
+          flow.signIn('google'),
+          throwsA(
+            isA<SocialAuthException>().having(
+              (e) => e.code,
+              'code',
+              _confirmationRequired,
+            ),
+          ),
+        );
+      });
+
+      test('exchanges nothing for a confirm', () async {
+        final _ScriptedFlow flow = _ScriptedFlow(SocialPlatform.ios)
+          ..callbackFor = (_) => callback;
+
+        await expectLater(
+          flow.confirm('google'),
+          throwsA(isA<SocialAuthException>()),
+        );
+        expect(sent(), isEmpty);
+      });
     });
 
     test('a browser cancel becomes SocialAuthCancelledException', () async {

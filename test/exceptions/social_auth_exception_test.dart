@@ -48,6 +48,39 @@ void main() {
       expect(exception.statusCode, 409);
     });
 
+    test('carries what came with the refusal, and never prints it', () {
+      final exception = SocialAuthException.fromResponse(
+        MagicResponse(
+          data: {
+            'message': 'Open the link we mailed.',
+            'code': 'social_link_confirmation_required',
+            'data': {'handle': 'secret-handle', 'retry_after': 60},
+          },
+          statusCode: 409,
+        ),
+      );
+
+      expect(exception.data, {'handle': 'secret-handle', 'retry_after': 60});
+      expect(exception.toString(), isNot(contains('secret-handle')));
+    });
+
+    test('a refusal with no data, or data that is no object, has none', () {
+      for (final Map<String, Object?> body in <Map<String, Object?>>[
+        {'code': 'flow_expired'},
+        {'code': 'flow_expired', 'data': null},
+        {
+          'code': 'flow_expired',
+          'data': ['x'],
+        },
+      ]) {
+        final exception = SocialAuthException.fromResponse(
+          MagicResponse(data: body, statusCode: 422),
+        );
+
+        expect(exception.data, isNull);
+      }
+    });
+
     test('a refusal without a code keeps its message and no code', () {
       final exception = SocialAuthException.fromResponse(
         MagicResponse(data: {'message': 'Unauthenticated.'}, statusCode: 401),

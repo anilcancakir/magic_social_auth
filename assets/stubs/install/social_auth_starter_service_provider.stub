@@ -27,7 +27,8 @@ class SocialAuthStarterServiceProvider extends ServiceProvider {
 /// The starter's [MagicStarterSocialAuth] over [SocialAuth].
 ///
 /// Every failure leaves as a [MagicStarterSocialException]: a cancelled flow is
-/// marked `cancelled`, a backend refusal carries its `code`.
+/// marked `cancelled`, a backend refusal carries its `code` and, from
+/// magic_starter 2.14.0 on, what the backend sent with it as `data`.
 class AppSocialAuth{{ bridge_contracts }} {
   bool _signedIn = false;
 
@@ -249,7 +250,7 @@ class AppSocialAuth{{ bridge_contracts }} {
     } on SocialAuthCancelledException catch (error) {
       throw MagicStarterSocialException(message: error.message, cancelled: true);
     } on SocialAuthException catch (error) {
-      throw MagicStarterSocialException(code: error.code, message: error.message);
+      throw MagicStarterSocialException({{ refusal_arguments }});
     }
   }
 }
