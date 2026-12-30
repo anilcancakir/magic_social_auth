@@ -25,7 +25,7 @@ dart run magic:dowel social:install \
 dart run magic:dowel social:doctor
 ```
 
-Requires Dart >=3.13, Flutter >=3.47, `magic` ^1.17.0 and a backend with the `social-login` feature on. `social:install` registers `SocialAuthServiceProvider` in `lib/config/app.dart`, writes `lib/config/social_auth.dart` and its `configFactories` entry, edits `Info.plist`, the entitlements, `AndroidManifest.xml` and `web/auth.html` for the providers you enable, and publishes the starter bridge when `magic_starter` is a dependency. Every flag is optional; `--dry-run` previews and `--force` overwrites a file that changed since the last install. Import only the barrel: `package:magic_social_auth/magic_social_auth.dart`.
+Requires Dart >=3.13, Flutter >=3.47, `magic` >=1.17.0 <3.0.0 and a backend with the `social-login` feature on. `social:install` registers `SocialAuthServiceProvider` in `lib/config/app.dart`, writes `lib/config/social_auth.dart` and its `configFactories` entry, edits `Info.plist`, the entitlements, `AndroidManifest.xml` and `web/auth.html` for the providers you enable, and publishes the starter bridge when `magic_starter` is a dependency. Every flag is optional; `--dry-run` previews and `--force` overwrites a file that changed since the last install. Import only the barrel: `package:magic_social_auth/magic_social_auth.dart`.
 
 ## Sign-in rules
 
