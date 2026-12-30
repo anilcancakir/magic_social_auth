@@ -10,6 +10,7 @@
 ### Changed
 
 - **A browser sign-in whose callback carries both `error` and `code` exchanges the code.** The exchange answers the refusal in full, and that is what `signIn` throws; before, only the `error` was read. An exchange that fails without a code of its own leaves the `error` standing. A callback with an `error` alone, a connect and a confirm behave as before. (`lib/src/flow/social_flow.dart`)
+- **magic 2 is allowed: the range is `>=1.17.0 <3.0.0`.** Nothing changes for an app that stays on magic 1. An app that moves to magic 2 reads its upgrade guide first. (`pubspec.yaml`)
 
 ## [2.1.0] - 2026-12-26
 
