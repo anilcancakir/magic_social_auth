@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
 ### Added
 
 - **A refused sign-in carries what the backend sent with the refusal.** `SocialAuthException.data` holds the `data` object of the refusal's body and is `null` when there is none; `toString()` leaves it out, because it can hold a secret. With the `social-link-confirmation` feature of `magic-starter-laravel` 1.17.0, a sign-in that meets an address with an account answers `social_link_confirmation_required`, and `data` has the `handle` that takes the session once the mailed link is confirmed. (`lib/src/exceptions/social_auth_exception.dart`, `doc/basics/flows.md`)
